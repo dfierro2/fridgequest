@@ -1,0 +1,14 @@
+{
+    "fridge": [
+        {
+            "name": "spinach",
+            "status": "urgent"
+        },
+        {
+            "name": "eggs",
+            "status": "fresh"
+        }
+    ],
+    "passport": [],
+    "history": []
+}
