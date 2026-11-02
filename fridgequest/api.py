@@ -62,12 +62,18 @@ def get_meal_details(meal_id):
         return None
     return simplify_meal(meals[0])
 
-
 def get_areas():
-    # All countries / cuisines, used for the passport
+    # Countries / cuisines for the passport.
+    # Only countries that really have recipes, otherwise the passport could never be completed.
     areas = fetch_meals("list.php", {"a": "list"})
-    return [area["strArea"] for area in areas]
 
+    names = []
+    for area in areas:
+        name = area["strArea"]
+        if name != "Unknown" and search_by_area(name):
+            names.append(name)
+
+    return names
 
 def get_ingredient_names():
     # Official ingredient names, used for the selector in the app
@@ -75,14 +81,21 @@ def get_ingredient_names():
     names = [ingredient["strIngredient"].lower() for ingredient in ingredients]
     return sorted(names)
 
-def get_recipes_with_ingredient(ingredient, limit=8):
-    # Full details for the first recipes that use this ingredient
-    ids = search_by_ingredient(ingredient)
-
+def get_recipes_by_ids(ids, limit=8):
+    # Full details for the first recipes in a list of IDs
     recipes = []
     for meal_id in ids[:limit]:
         meal = get_meal_details(meal_id)
         if meal is not None:
             recipes.append(meal)
-
     return recipes
+
+
+def get_recipes_with_ingredient(ingredient, limit=8):
+    # Recipes that use one ingredient (for Rescue mode)
+    return get_recipes_by_ids(search_by_ingredient(ingredient), limit)
+
+
+def get_recipes_from_area(area, limit=8):
+    # Recipes from one country (for Explore mode)
+    return get_recipes_by_ids(search_by_area(area), limit)

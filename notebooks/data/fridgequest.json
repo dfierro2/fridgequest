@@ -9,6 +9,14 @@
             "status": "fresh"
         }
     ],
-    "passport": [],
-    "history": []
+    "passport": [
+        "Algerian"
+    ],
+    "history": [
+        {
+            "recipe": "Algerian Flafla (Bell Pepper Salad)",
+            "area": "Algerian",
+            "rescued": []
+        }
+    ]
 }
