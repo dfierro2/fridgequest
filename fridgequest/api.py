@@ -74,3 +74,15 @@ def get_ingredient_names():
     ingredients = fetch_meals("list.php", {"i": "list"})
     names = [ingredient["strIngredient"].lower() for ingredient in ingredients]
     return sorted(names)
+
+def get_recipes_with_ingredient(ingredient, limit=8):
+    # Full details for the first recipes that use this ingredient
+    ids = search_by_ingredient(ingredient)
+
+    recipes = []
+    for meal_id in ids[:limit]:
+        meal = get_meal_details(meal_id)
+        if meal is not None:
+            recipes.append(meal)
+
+    return recipes
