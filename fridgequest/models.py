@@ -1,90 +1,142 @@
-# Classes that describe what is inside the fridge.
+"""
+Data models for FridgeQuest.
 
-# Possible states of an ingredient (a tuple, because they never change)
+Two classes live here:
+  - Ingredient: a single item with a name and a freshness status.
+  - Fridge: an ordered collection of Ingredients with lookup helpers.
+
+Both classes know how to convert themselves to/from plain dicts so that
+the storage layer can serialise them as JSON without extra work.
+"""
+
+# The only statuses the game recognises, in order of urgency.
 VALID_STATUSES = ("fresh", "soon", "urgent")
 
-# Icon shown next to each state
-STATUS_ICONS = {"fresh": "🟢", "soon": "🟡", "urgent": "🔴"}
 
-
-def clean_name(name):
-    # Remove extra spaces and use lowercase, so "Eggs " and "eggs" are the same
-    return name.strip().lower()
-
-
-def is_valid_status(status):
-    # True if the status is one of the allowed ones
-    return status in VALID_STATUSES
-
+# ── Ingredient ───────────────────────────────────────────────────────────
 
 class Ingredient:
-    def __init__(self, name, status="fresh"):
-        self.name = clean_name(name)
+    """Represents a single ingredient with a freshness status.
+
+    Attributes:
+        name (str):   ingredient name, always stored in lowercase.
+        status (str): one of 'fresh', 'soon', or 'urgent'.
+    """
+
+    def __init__(self, name: str, status: str = "fresh"):
+        # Normalise the name so "Spinach" and "spinach" are treated equally.
+        self.name = name.lower().strip()
+
+        if status not in VALID_STATUSES:
+            raise ValueError(f"Status must be one of {VALID_STATUSES}, got '{status}'")
         self.status = status
 
-    def to_dict(self):
-        # Convert to a dictionary so it can be saved as JSON
+    # ── Serialisation ────────────────────────────────────────────────
+
+    def to_dict(self) -> dict:
+        """Convert to a plain dict for JSON storage."""
         return {"name": self.name, "status": self.status}
 
-    def __str__(self):
-        # Text shown when the ingredient is printed, e.g. "🔴 spinach"
-        return f"{STATUS_ICONS[self.status]} {self.name}"
+    @classmethod
+    def from_dict(cls, data: dict) -> "Ingredient":
+        """Create an Ingredient from a dict loaded from JSON."""
+        return cls(name=data["name"], status=data["status"])
 
+    # ── Dunder helpers ───────────────────────────────────────────────
+
+    def __repr__(self):
+        return f"Ingredient({self.name!r}, {self.status!r})"
+
+    def __eq__(self, other):
+        """Two ingredients are equal when they share the same name."""
+        if isinstance(other, Ingredient):
+            return self.name == other.name
+        return NotImplemented
+
+    def __hash__(self):
+        return hash(self.name)
+
+
+# ── Fridge ───────────────────────────────────────────────────────────────
 
 class Fridge:
+    """Manages an ordered collection of Ingredient objects.
+
+    The fridge prevents duplicates (by name) and provides convenience
+    methods for filtering by status, getting the most urgent item, etc.
+    """
+
     def __init__(self):
-        # All ingredients currently in the fridge
-        self.ingredients = []
+        self.ingredients: list[Ingredient] = []
 
-    def find(self, name):
-        # Return the ingredient with this name, or None if it is not in the fridge
-        name = clean_name(name)
-        for ingredient in self.ingredients:
-            if ingredient.name == name:
-                return ingredient
-        return None
+    # ── CRUD operations ──────────────────────────────────────────────
 
-    def add(self, ingredient):
-        # Do not add the same ingredient twice
-        if self.find(ingredient.name) is not None:
+    def add(self, ingredient: Ingredient) -> bool:
+        """Add an ingredient.  Returns False if it already exists."""
+        if any(i.name == ingredient.name for i in self.ingredients):
             return False
         self.ingredients.append(ingredient)
         return True
 
-    def remove(self, name):
-        ingredient = self.find(name)
-        if ingredient is None:
-            return False
-        self.ingredients.remove(ingredient)
-        return True
+    def remove(self, name: str) -> bool:
+        """Remove an ingredient by name.  Returns False if not found."""
+        name = name.lower().strip()
+        for idx, ing in enumerate(self.ingredients):
+            if ing.name == name:
+                self.ingredients.pop(idx)
+                return True
+        return False
 
-    def update_status(self, name, new_status):
-        # Only change the status if it is valid and the ingredient exists
-        if not is_valid_status(new_status):
-            return False
-        ingredient = self.find(name)
-        if ingredient is None:
-            return False
-        ingredient.status = new_status
-        return True
+    def change_status(self, name: str, new_status: str) -> bool:
+        """Update an ingredient's status.  Returns False if not found."""
+        name = name.lower().strip()
+        if new_status not in VALID_STATUSES:
+            raise ValueError(f"Status must be one of {VALID_STATUSES}, got '{new_status}'")
+        for ing in self.ingredients:
+            if ing.name == name:
+                ing.status = new_status
+                return True
+        return False
 
-    def names(self):
-        # Set of all names, used later to compare with recipe ingredients
-        return set([ingredient.name for ingredient in self.ingredients])
+    # ── Query helpers ────────────────────────────────────────────────
 
-    def by_status(self, status):
-        # All ingredients with the given status
-        return [ingredient for ingredient in self.ingredients if ingredient.status == status]
+    def get_by_status(self, *statuses: str) -> list[Ingredient]:
+        """Return all ingredients whose status is in *statuses*."""
+        return [i for i in self.ingredients if i.status in statuses]
 
-    def most_urgent(self):
-        # Check "urgent" first, then "soon"
-        for status in ("urgent", "soon"):
-            found = self.by_status(status)
-            if found:
-                return found[0]
-        # Nothing needs to be rescued
+    def get_names(self) -> set[str]:
+        """Return a set of every ingredient name currently in the fridge."""
+        return {i.name for i in self.ingredients}
+
+    def get_most_urgent(self) -> Ingredient | None:
+        """Return the single most urgent ingredient, or None if empty.
+
+        Priority order: urgent > soon > fresh.
+        """
+        for status in ("urgent", "soon", "fresh"):
+            matches = self.get_by_status(status)
+            if matches:
+                return matches[0]
         return None
 
-    def to_list(self):
-        # List of dictionaries, ready to be saved as JSON
-        return [ingredient.to_dict() for ingredient in self.ingredients]
+    # ── Serialisation ────────────────────────────────────────────────
+
+    def to_list(self) -> list[dict]:
+        """Convert every ingredient to a dict (ready for JSON)."""
+        return [i.to_dict() for i in self.ingredients]
+
+    @classmethod
+    def from_list(cls, data: list[dict]) -> "Fridge":
+        """Rebuild a Fridge from a list of dicts loaded from JSON."""
+        fridge = cls()
+        for item in data:
+            fridge.add(Ingredient.from_dict(item))
+        return fridge
+
+    # ── Dunder helpers ───────────────────────────────────────────────
+
+    def __len__(self):
+        return len(self.ingredients)
+
+    def __repr__(self):
+        return f"Fridge({self.ingredients!r})"
