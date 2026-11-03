@@ -1,101 +1,125 @@
-# Functions that get recipe data from TheMealDB
-# This is the only file in the project that talks to the internet
+"""
+TheMealDB API client for FridgeQuest.
+
+Every public function in this module makes one HTTP request and returns
+clean Python data structures.  No user interaction or file I/O happens
+here — that keeps the module easy to test with mocked responses.
+
+API docs: https://www.themealdb.com/api.php
+"""
 
 import requests
 
 BASE_URL = "https://www.themealdb.com/api/json/v1/1"
 
-def fetch_meals(endpoint, params):
-    # Ask the API and always return a list (empty if nothing was found)
-    response = requests.get(f"{BASE_URL}/{endpoint}", params=params, timeout=10)
-    meals = response.json()["meals"]
 
-    if meals is None:
-        return []
-    return meals
+def list_ingredients():
+    """Return all ingredient names known to TheMealDB, sorted and lowercase.
+
+    The Streamlit app uses this list in a selectbox so users pick real
+    ingredient names that actually match recipes in the database.
+    """
+    resp = requests.get(
+        f"{BASE_URL}/list.php",
+        params={"i": "list"},
+        timeout=10,
+    )
+    resp.raise_for_status()
+
+    meals = resp.json().get("meals") or []
+    return sorted([m["strIngredient"].lower() for m in meals if m.get("strIngredient")])
 
 
-def extract_ingredients(meal):
-    # The API stores ingredients in 20 separate fields (strIngredient1 to 20)
-    ingredients = []
-    for number in range(1, 21):
-        value = meal.get(f"strIngredient{number}")
+def search_by_ingredient(ingredient: str) -> list[dict]:
+    """Find recipes that contain *ingredient*.
 
-        # Skip empty fields ("" or None)
-        if value and value.strip():
-            ingredients.append(value.strip().lower())
+    Returns a list of lightweight dicts::
 
-    return ingredients
+        [{"id": "52772", "name": "Teriyaki Chicken", "thumb": "https://…"}, …]
 
-def simplify_meal(meal):
-    # Keep only what the app needs, with simple key names
+    An empty list means the API found nothing (not an error).
+    """
+    resp = requests.get(
+        f"{BASE_URL}/filter.php",
+        params={"i": ingredient},
+        timeout=10,
+    )
+    resp.raise_for_status()
+
+    meals = resp.json().get("meals") or []
+    return [
+        {"id": m["idMeal"], "name": m["strMeal"], "thumb": m["strMealThumb"]}
+        for m in meals
+    ]
+
+
+def get_recipe_details(meal_id: str) -> dict | None:
+    """Fetch full details for a single recipe by its MealDB *meal_id*.
+
+    Returns a dict with the keys ``id``, ``name``, ``area``,
+    ``ingredients`` (list[str]), ``instructions``, and ``thumb``.
+    Returns None if the id doesn't match anything.
+    """
+    resp = requests.get(
+        f"{BASE_URL}/lookup.php",
+        params={"i": meal_id},
+        timeout=10,
+    )
+    resp.raise_for_status()
+
+    meals = resp.json().get("meals")
+    if not meals:
+        return None
+    meal = meals[0]
+
+    # The API stores ingredients in 20 numbered fields (strIngredient1 … 20).
+    # We collect the non-empty ones and lower-case them for easy comparison.
+    ingredients: list[str] = []
+    for i in range(1, 21):
+        value = (meal.get(f"strIngredient{i}") or "").strip()
+        if value:
+            ingredients.append(value.lower())
+
     return {
         "id": meal["idMeal"],
         "name": meal["strMeal"],
-        "area": meal["strArea"],
-        "image": meal["strMealThumb"],
-        "instructions": meal["strInstructions"],
-        "ingredients": extract_ingredients(meal),
+        "area": meal.get("strArea", "Unknown"),
+        "ingredients": ingredients,
+        "instructions": meal.get("strInstructions", ""),
+        "thumb": meal.get("strMealThumb", ""),
     }
 
 
-def search_by_ingredient(ingredient):
-    # The API uses underscores instead of spaces, e.g. "chicken_breast"
-    name = ingredient.replace(" ", "_")
-    meals = fetch_meals("filter.php", {"i": name})
+def list_areas() -> list[str]:
+    """Return every cuisine area known to TheMealDB.
 
-    # We only need the IDs, details come later
-    return [meal["idMeal"] for meal in meals]
+    Example result: ``["American", "British", "Chinese", …]``
+    """
+    resp = requests.get(
+        f"{BASE_URL}/list.php",
+        params={"a": "list"},
+        timeout=10,
+    )
+    resp.raise_for_status()
 
-
-def search_by_area(area):
-    # All recipes from one country, e.g. "Italian"
-    meals = fetch_meals("filter.php", {"a": area})
-    return [meal["idMeal"] for meal in meals]
-
-
-def get_meal_details(meal_id):
-    # Full recipe for one ID, or None if it does not exist
-    meals = fetch_meals("lookup.php", {"i": meal_id})
-
-    if not meals:
-        return None
-    return simplify_meal(meals[0])
-
-def get_areas():
-    # Countries / cuisines for the passport.
-    # Only countries that really have recipes, otherwise the passport could never be completed.
-    areas = fetch_meals("list.php", {"a": "list"})
-
-    names = []
-    for area in areas:
-        name = area["strArea"]
-        if name != "Unknown" and search_by_area(name):
-            names.append(name)
-
-    return names
-
-def get_ingredient_names():
-    # Official ingredient names, used for the selector in the app
-    ingredients = fetch_meals("list.php", {"i": "list"})
-    names = [ingredient["strIngredient"].lower() for ingredient in ingredients]
-    return sorted(names)
-
-def get_recipes_by_ids(ids, limit=8):
-    # Full details for the first recipes in a list of IDs
-    recipes = []
-    for meal_id in ids[:limit]:
-        meal = get_meal_details(meal_id)
-        if meal is not None:
-            recipes.append(meal)
-    return recipes
+    meals = resp.json().get("meals") or []
+    return [m["strArea"] for m in meals if m["strArea"] != "Unknown"]
 
 
-def get_recipes_with_ingredient(ingredient, limit=8):
-    # Recipes that use one ingredient (for Rescue mode)
-    return get_recipes_by_ids(search_by_ingredient(ingredient), limit)
+def search_by_area(area: str) -> list[dict]:
+    """Find recipes from a specific cuisine *area* (e.g. "Japanese").
 
+    Returns the same lightweight format as :func:`search_by_ingredient`.
+    """
+    resp = requests.get(
+        f"{BASE_URL}/filter.php",
+        params={"a": area},
+        timeout=10,
+    )
+    resp.raise_for_status()
 
-def get_recipes_from_area(area, limit=8):
-    # Recipes from one country (for Explore mode)
-    return get_recipes_by_ids(search_by_area(area), limit)
+    meals = resp.json().get("meals") or []
+    return [
+        {"id": m["idMeal"], "name": m["strMeal"], "thumb": m["strMealThumb"]}
+        for m in meals
+    ]
