@@ -1,125 +1,141 @@
-# logic.py
-# Calculations for FridgeQuest. No internet, no input, no Streamlit:
-# only data in, result out. This makes every function easy to test.
+"""
+Pure game logic for FridgeQuest.
 
-# Basic things most people always have at home.
-# They are never shown as "missing", otherwise almost every recipe would need them.
-PANTRY_BASICS = {
-    "salt", "pepper", "black pepper", "water",
-    "olive oil", "vegetable oil", "oil", "sugar",
-}
+This module contains **no I/O** — no ``input()``, no ``requests``, no file
+access.  It receives data, transforms it, and returns results.  That makes
+every function trivially unit-testable.
+"""
 
-
-def at_risk_names(fridge):
-    # Names of all ingredients that should be used soon
-    at_risk = fridge.by_status("urgent") + fridge.by_status("soon")
-    return set([ingredient.name for ingredient in at_risk])
+import random
 
 
-def rescued_ingredients(recipe, at_risk):
-    # Ingredients of the recipe that are at risk in the fridge (intersection)
-    return set(recipe["ingredients"]) & at_risk
+# ── Rescue logic ─────────────────────────────────────────────────────────
+
+def compute_rescue(
+    recipe_ingredients: set[str],
+    fridge_names: set[str],
+    urgent_or_soon: set[str],
+) -> tuple[set[str], set[str], set[str]]:
+    """Compare a recipe's ingredients against the fridge using set operations.
+
+    Args:
+        recipe_ingredients: all ingredient names the recipe requires.
+        fridge_names:       every ingredient currently in the fridge.
+        urgent_or_soon:     the subset of fridge items marked urgent or soon.
+
+    Returns:
+        A 3-tuple of sets ``(rescued, available, missing)``:
+
+        * **rescued** — in the fridge *and* urgent/soon → saved from waste.
+        * **available** — in the fridge but still fresh → handy, not critical.
+        * **missing** — not in the fridge at all → the shopping list.
+    """
+    rescued = recipe_ingredients & urgent_or_soon
+    available = (recipe_ingredients & fridge_names) - rescued
+    missing = recipe_ingredients - fridge_names
+    return rescued, available, missing
 
 
-def missing_ingredients(recipe, available):
-    # Ingredients of the recipe that are not in the fridge (difference)
-    return set(recipe["ingredients"]) - available - PANTRY_BASICS
+def rank_recipes(
+    recipes_with_details: list[dict],
+    fridge,
+) -> list[tuple[dict, set, set, set]]:
+    """Score and sort recipes by how many ingredients they rescue.
+
+    Args:
+        recipes_with_details: recipe dicts from ``api.get_recipe_details``.
+        fridge: a :class:`~fridgequest.models.Fridge` instance.
+
+    Returns:
+        A list of ``(recipe, rescued, available, missing)`` tuples sorted
+        by *most rescued first*, then *fewest missing* as a tie-breaker.
+    """
+    fridge_names = fridge.get_names()
+    urgent_or_soon = {i.name for i in fridge.get_by_status("urgent", "soon")}
+
+    scored: list[tuple[dict, set, set, set]] = []
+    for recipe in recipes_with_details:
+        recipe_set = set(recipe["ingredients"])
+        rescued, available, missing = compute_rescue(
+            recipe_set, fridge_names, urgent_or_soon
+        )
+        scored.append((recipe, rescued, available, missing))
+
+    # Primary sort: most rescued (descending).  Secondary: fewest missing.
+    scored.sort(key=lambda entry: (-len(entry[1]), len(entry[3])))
+    return scored
 
 
-def rank_recipes(recipes, at_risk, available):
-    # Best recipes first: most rescued ingredients, then fewest missing ones
-    scored = []
-    for position in range(len(recipes)):
-        recipe = recipes[position]
-        rescued = len(rescued_ingredients(recipe, at_risk))
-        missing = len(missing_ingredients(recipe, available))
+# ── Passport ─────────────────────────────────────────────────────────────
 
-        # Tuple for sorting. The minus sign makes "fewer missing" rank higher
-        scored.append((rescued, -missing, position))
+def stamp_passport(passport: list[str], area: str) -> bool:
+    """Add *area* to the passport if it hasn't been stamped yet.
 
-    scored.sort(reverse=True)
-    return [recipes[position] for rescued, missing, position in scored]
+    Returns True when the stamp is new, False when it already existed.
+    """
+    if area not in passport:
+        passport.append(area)
+        return True
+    return False
 
 
-def describe_rescue(recipe, at_risk, available):
-    # Short summary for the app, as sorted lists (sets have no fixed order)
-    return {
-        "rescued": sorted(rescued_ingredients(recipe, at_risk)),
-        "missing": sorted(missing_ingredients(recipe, available)),
-    }
-    
-# ---------- Passport ----------
+def pick_next_destination(
+    all_areas: list[str],
+    passport: list[str],
+) -> str | None:
+    """Choose a random cuisine area that isn't in the passport yet.
 
-# Flag for each cuisine (countries not in this list get a globe)
-AREA_FLAGS = {
-    "American": "🇺🇸", "British": "🇬🇧", "Canadian": "🇨🇦", "Chinese": "🇨🇳",
-    "Croatian": "🇭🇷", "Dutch": "🇳🇱", "Egyptian": "🇪🇬", "Filipino": "🇵🇭",
-    "French": "🇫🇷", "Greek": "🇬🇷", "Indian": "🇮🇳", "Irish": "🇮🇪",
-    "Italian": "🇮🇹", "Jamaican": "🇯🇲", "Japanese": "🇯🇵", "Kenyan": "🇰🇪",
-    "Malaysian": "🇲🇾", "Mexican": "🇲🇽", "Moroccan": "🇲🇦", "Polish": "🇵🇱",
-    "Portuguese": "🇵🇹", "Russian": "🇷🇺", "Spanish": "🇪🇸", "Thai": "🇹🇭",
-    "Tunisian": "🇹🇳", "Turkish": "🇹🇷", "Ukrainian": "🇺🇦", "Vietnamese": "🇻🇳",
-}
+    Returns None when every area has already been visited — the player
+    completed the world tour!
+    """
+    unvisited = [a for a in all_areas if a not in passport]
+    if not unvisited:
+        return None
+    return random.choice(unvisited)
 
 
-def flag_for(area):
-    # Return the flag of a cuisine, or a globe if we do not know it
-    return AREA_FLAGS.get(area, "🌍")
+# ── Statistics ───────────────────────────────────────────────────────────
 
+def compute_statistics(
+    history: list[dict],
+    passport: list[str],
+    fridge,
+) -> dict:
+    """Build a summary dict from the player's accumulated game data.
 
-def unvisited_areas(all_areas, passport):
-    # Countries without a stamp yet (difference of sets), in alphabetical order
-    return sorted(set(all_areas) - set(passport))
+    Args:
+        history:  list of cooking-history entries.
+        passport: list of visited cuisine-area strings.
+        fridge:   a :class:`~fridgequest.models.Fridge` instance.
 
+    Returns:
+        A dict with the following keys:
+        ``recipes_cooked``, ``ingredients_rescued``,
+        ``countries_visited``, ``passport``, ``fridge_size``,
+        ``urgent_count``, ``top_rescued``.
+    """
+    recipes_cooked = len(history)
 
-def passport_progress(all_areas, passport):
-    # (stamps collected, total countries) as a tuple
-    visited = set(all_areas) & set(passport)
-    return (len(visited), len(all_areas))
-
-
-def record_cooking(data, recipe, rescued):
-    # Save a cooked recipe in the history and stamp the passport.
-    # Returns True if this country is a new stamp.
-    data["history"].append({
-        "recipe": recipe["name"],
-        "area": recipe["area"],
-        "rescued": rescued,
-    })
-
-    if recipe["area"] in data["passport"]:
-        return False
-
-    data["passport"].append(recipe["area"])
-    return True
-
-
-# ---------- Statistics ----------
-
-def most_common(items):
-    # The item that appears most often, or None if the list is empty
-    counts = {}
-    for item in items:
-        counts[item] = counts.get(item, 0) + 1
-
-    best = None
-    for item in counts:
-        if best is None or counts[item] > counts[best]:
-            best = item
-    return best
-
-
-def get_stats(data):
-    # All numbers for the "My progress" tab in one dictionary
-    history = data["history"]
-
-    all_rescued = []
+    # Flatten every rescued ingredient from every cooking session.
+    all_rescued: list[str] = []
     for entry in history:
-        all_rescued.extend(entry["rescued"])
+        all_rescued.extend(entry.get("rescued", []))
+    ingredients_rescued = len(all_rescued)
+
+    # Find the single ingredient rescued most often (frequency count).
+    top_rescued: str | None = None
+    if all_rescued:
+        freq: dict[str, int] = {}
+        for name in all_rescued:
+            freq[name] = freq.get(name, 0) + 1
+        top_rescued = max(freq, key=freq.get)    # type: ignore[arg-type]
 
     return {
-        "cooked": len(history),
-        "rescued": len(all_rescued),
-        "favorite_area": most_common([entry["area"] for entry in history]),
-        "top_rescued": most_common(all_rescued),
-    }    
+        "recipes_cooked": recipes_cooked,
+        "ingredients_rescued": ingredients_rescued,
+        "countries_visited": len(passport),
+        "passport": list(passport),
+        "fridge_size": len(fridge),
+        "urgent_count": len(fridge.get_by_status("urgent")),
+        "top_rescued": top_rescued,
+    }
