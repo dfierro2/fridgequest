@@ -1,41 +1,47 @@
-# Save and load the app data (fridge, passport, history) as a JSON file.
+"""
+Persistence layer for FridgeQuest.
+
+All game state lives in a single JSON file.  This module handles
+loading, saving, and providing sensible defaults when no file exists yet.
+"""
 
 import json
-import os
+from pathlib import Path
 
-from fridgequest.models import Fridge, Ingredient
+# Default path: <project_root>/data/fridgequest.json
+DEFAULT_DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "fridgequest.json"
 
-# Default place where the data is saved
-DATA_FILE = "data/fridgequest.json"
-
-
-def empty_data():
-    # Starting data for a new user
-    return {"fridge": [], "passport": [], "history": []}
-
-
-def load_data(path=DATA_FILE):
-    # First start: there is no file yet, so we start empty
-    if not os.path.exists(path):
-        return empty_data()
-
-    with open(path, "r", encoding="utf-8") as file:
-        return json.load(file)
+# Template for a brand-new save — every key the game expects is present.
+EMPTY_DATA: dict = {
+    "fridge": [],
+    "passport": [],
+    "history": [],
+}
 
 
-def save_data(data, path=DATA_FILE):
-    # Create the folder if it does not exist yet (e.g. after cloning from GitHub)
-    folder = os.path.dirname(path)
-    if folder:
-        os.makedirs(folder, exist_ok=True)
+def load_data(path: Path | str | None = None) -> dict:
+    """Load game state from *path* (or the default location).
 
-    with open(path, "w", encoding="utf-8") as file:
-        json.dump(data, file, indent=4, ensure_ascii=False)
+    Returns EMPTY_DATA when the file doesn't exist yet, so callers
+    never need to handle the first-run case themselves.
+    """
+    path = Path(path) if path else DEFAULT_DATA_PATH
+
+    if not path.exists():
+        return dict(EMPTY_DATA)          # fresh copy, not a reference
+
+    with open(path, "r", encoding="utf-8") as fh:
+        return json.load(fh)
 
 
-def fridge_from_data(data):
-    # Turn the saved dictionaries back into a Fridge with Ingredient objects
-    fridge = Fridge()
-    for item in data["fridge"]:
-        fridge.add(Ingredient(item["name"], item["status"]))
-    return fridge
+def save_data(data: dict, path: Path | str | None = None) -> None:
+    """Write game state to *path* (or the default location).
+
+    Parent directories are created automatically so the very first save
+    works even if the ``data/`` folder hasn't been created manually.
+    """
+    path = Path(path) if path else DEFAULT_DATA_PATH
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=4, ensure_ascii=False)
