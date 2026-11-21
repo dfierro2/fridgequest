@@ -1,58 +1,140 @@
-# Unit tests for the Ingredient and Fridge classes.
+"""
+Unit tests for fridgequest.models (Ingredient and Fridge).
+
+Covers creation, validation, serialisation round-trips, and all
+CRUD + query methods on the Fridge class.
+"""
 
 import unittest
-from fridgequest.models import Fridge, Ingredient
+
+from fridgequest.models import Ingredient, Fridge, VALID_STATUSES
+
+
+class TestIngredient(unittest.TestCase):
+    """Tests for the Ingredient data class."""
+
+    def test_name_is_lowercased_and_stripped(self):
+        """Names are normalised so 'Spinach' == 'spinach'."""
+        ing = Ingredient("  Spinach  ", "fresh")
+        self.assertEqual(ing.name, "spinach")
+
+    def test_default_status_is_fresh(self):
+        """Omitting the status argument defaults to 'fresh'."""
+        ing = Ingredient("eggs")
+        self.assertEqual(ing.status, "fresh")
+
+    def test_invalid_status_raises(self):
+        """A status not in VALID_STATUSES must raise ValueError."""
+        with self.assertRaises(ValueError):
+            Ingredient("eggs", "rotten")
+
+    def test_to_dict(self):
+        """to_dict produces a JSON-ready dictionary."""
+        ing = Ingredient("eggs", "urgent")
+        self.assertEqual(ing.to_dict(), {"name": "eggs", "status": "urgent"})
+
+    def test_from_dict(self):
+        """from_dict reconstructs an identical Ingredient."""
+        data = {"name": "milk", "status": "soon"}
+        ing = Ingredient.from_dict(data)
+        self.assertEqual(ing.name, "milk")
+        self.assertEqual(ing.status, "soon")
+
+    def test_equality_by_name(self):
+        """Two ingredients with the same name are equal regardless of status."""
+        a = Ingredient("eggs", "fresh")
+        b = Ingredient("eggs", "urgent")
+        self.assertEqual(a, b)
+
+    def test_inequality(self):
+        """Ingredients with different names are not equal."""
+        a = Ingredient("eggs")
+        b = Ingredient("milk")
+        self.assertNotEqual(a, b)
+
+    def test_hash_consistency(self):
+        """Equal ingredients produce the same hash (usable in sets/dicts)."""
+        a = Ingredient("eggs", "fresh")
+        b = Ingredient("eggs", "urgent")
+        self.assertEqual(hash(a), hash(b))
 
 
 class TestFridge(unittest.TestCase):
+    """Tests for the Fridge collection class."""
 
-    def test_add_ignores_duplicates(self):
-        fridge = Fridge()
-        fridge.add(Ingredient("eggs"))
+    def setUp(self):
+        """Create a fridge with three items at different urgency levels."""
+        self.fridge = Fridge()
+        self.fridge.add(Ingredient("spinach", "urgent"))
+        self.fridge.add(Ingredient("eggs", "fresh"))
+        self.fridge.add(Ingredient("milk", "soon"))
 
-        # Same name with different spelling should not be added again
-        self.assertFalse(fridge.add(Ingredient(" EGGS ")))
-        self.assertEqual(len(fridge.ingredients), 1)
+    # ── Add / Remove ─────────────────────────────────────────────────
 
-    def test_remove_missing_ingredient(self):
-        fridge = Fridge()
+    def test_add_and_len(self):
+        self.assertEqual(len(self.fridge), 3)
 
-        # Removing something that is not in the fridge should fail
-        self.assertFalse(fridge.remove("milk"))
+    def test_add_duplicate_returns_false(self):
+        """Adding an ingredient whose name already exists is rejected."""
+        result = self.fridge.add(Ingredient("spinach", "fresh"))
+        self.assertFalse(result)
+        self.assertEqual(len(self.fridge), 3)
 
-    def test_update_status_rejects_invalid(self):
-        fridge = Fridge()
-        fridge.add(Ingredient("eggs"))
+    def test_remove_existing(self):
+        self.assertTrue(self.fridge.remove("eggs"))
+        self.assertEqual(len(self.fridge), 2)
 
-        # "rotten" is not an allowed status
-        self.assertFalse(fridge.update_status("eggs", "rotten"))
+    def test_remove_nonexistent(self):
+        self.assertFalse(self.fridge.remove("butter"))
 
-        # The old status must stay the same
-        self.assertEqual(fridge.find("eggs").status, "fresh")
+    # ── Change status ────────────────────────────────────────────────
 
-    def test_most_urgent_prefers_urgent(self):
-        fridge = Fridge()
-        fridge.add(Ingredient("milk", "soon"))
-        fridge.add(Ingredient("spinach", "urgent"))
+    def test_change_status_success(self):
+        self.assertTrue(self.fridge.change_status("eggs", "urgent"))
+        ing = [i for i in self.fridge.ingredients if i.name == "eggs"][0]
+        self.assertEqual(ing.status, "urgent")
 
-        # "urgent" comes before "soon", even if it was added later
-        self.assertEqual(fridge.most_urgent().name, "spinach")
+    def test_change_status_invalid(self):
+        with self.assertRaises(ValueError):
+            self.fridge.change_status("eggs", "expired")
 
-    def test_most_urgent_none_when_all_fresh(self):
-        fridge = Fridge()
-        fridge.add(Ingredient("eggs"))
-        fridge.add(Ingredient("cheese"))
+    def test_change_status_not_found(self):
+        self.assertFalse(self.fridge.change_status("butter", "fresh"))
 
-        # Nothing needs to be rescued
-        self.assertIsNone(fridge.most_urgent())
+    # ── Query helpers ────────────────────────────────────────────────
 
-    def test_names_returns_set(self):
-        fridge = Fridge()
-        fridge.add(Ingredient("Eggs"))
-        fridge.add(Ingredient("milk"))
+    def test_get_by_status_single(self):
+        urgent = self.fridge.get_by_status("urgent")
+        self.assertEqual(len(urgent), 1)
+        self.assertEqual(urgent[0].name, "spinach")
 
-        # Names are cleaned (lowercase) and returned as a set
-        self.assertEqual(fridge.names(), {"eggs", "milk"})
+    def test_get_by_status_multiple(self):
+        """Passing several statuses returns the union."""
+        result = self.fridge.get_by_status("urgent", "soon")
+        names = {i.name for i in result}
+        self.assertEqual(names, {"spinach", "milk"})
+
+    def test_get_names(self):
+        self.assertEqual(self.fridge.get_names(), {"spinach", "eggs", "milk"})
+
+    def test_get_most_urgent_returns_urgent(self):
+        most = self.fridge.get_most_urgent()
+        self.assertIsNotNone(most)
+        self.assertEqual(most.name, "spinach")
+        self.assertEqual(most.status, "urgent")
+
+    def test_get_most_urgent_empty_fridge(self):
+        empty = Fridge()
+        self.assertIsNone(empty.get_most_urgent())
+
+    # ── Serialisation round-trip ─────────────────────────────────────
+
+    def test_roundtrip(self):
+        """to_list → from_list produces an equivalent fridge."""
+        data = self.fridge.to_list()
+        rebuilt = Fridge.from_list(data)
+        self.assertEqual(len(rebuilt), 3)
+        self.assertEqual(rebuilt.get_names(), {"spinach", "eggs", "milk"})
 
 
 if __name__ == "__main__":
