@@ -1,64 +1,174 @@
-# test_logic.py
-# Tests for the rescue logic, using small fake recipes (no internet needed).
+"""
+Unit tests for fridgequest.logic (pure game logic).
+
+These tests never touch the network or the filesystem — logic.py is
+designed to be fully deterministic and side-effect free.
+"""
 
 import unittest
 
-from fridgequest.models import Fridge, Ingredient
-from fridgequest.storage import empty_data
+from fridgequest.models import Ingredient, Fridge
 from fridgequest.logic import (
-    unvisited_areas,
-    passport_progress,
-    record_cooking,
-    most_common,
-    get_stats,
+    compute_rescue,
+    rank_recipes,
+    stamp_passport,
+    pick_next_destination,
+    compute_statistics,
 )
 
-PASTA = {"name": "Spinach Pasta", "ingredients": ["spinach", "cream", "pasta", "salt"]}
-OMELETTE = {"name": "Omelette", "ingredients": ["eggs", "spinach"]}
-CAKE = {"name": "Cake", "ingredients": ["flour", "sugar", "eggs"]}
-TACOS = {"name": "Tacos", "area": "Mexican"}
-PIZZA = {"name": "Pizza", "area": "Italian"}
+
+class TestComputeRescue(unittest.TestCase):
+    """Tests for the set-based rescue computation."""
+
+    def test_mixed_rescue(self):
+        """Recipe needs 4 items: 1 rescued, 1 available, 2 missing."""
+        recipe_ings = {"spinach", "cream", "garlic", "pasta"}
+        fridge_names = {"spinach", "garlic", "eggs"}
+        urgent_or_soon = {"spinach"}
+
+        rescued, available, missing = compute_rescue(
+            recipe_ings, fridge_names, urgent_or_soon
+        )
+        self.assertEqual(rescued, {"spinach"})
+        self.assertEqual(available, {"garlic"})
+        self.assertEqual(missing, {"cream", "pasta"})
+
+    def test_all_missing(self):
+        """Nothing in the fridge → everything is missing."""
+        rescued, available, missing = compute_rescue(
+            {"butter", "flour"}, set(), set()
+        )
+        self.assertEqual(rescued, set())
+        self.assertEqual(available, set())
+        self.assertEqual(missing, {"butter", "flour"})
+
+    def test_all_rescued(self):
+        """Every recipe ingredient is urgent → all rescued, nothing missing."""
+        rescued, available, missing = compute_rescue(
+            {"spinach", "milk"},
+            {"spinach", "milk"},
+            {"spinach", "milk"},
+        )
+        self.assertEqual(rescued, {"spinach", "milk"})
+        self.assertEqual(available, set())
+        self.assertEqual(missing, set())
+
+    def test_empty_recipe(self):
+        """A recipe with no ingredients produces empty sets."""
+        rescued, available, missing = compute_rescue(set(), {"eggs"}, {"eggs"})
+        self.assertEqual(rescued, set())
+        self.assertEqual(available, set())
+        self.assertEqual(missing, set())
 
 
-class TestPassportAndStats(unittest.TestCase):
+class TestRankRecipes(unittest.TestCase):
+    """Tests for recipe ranking by rescue potential."""
 
-    def setUp(self):
-        # Every test starts with empty data
-        self.data = empty_data()
+    def test_ranking_order(self):
+        """Recipe B rescues more → should rank above recipe A."""
+        fridge = Fridge()
+        fridge.add(Ingredient("spinach", "urgent"))
+        fridge.add(Ingredient("garlic", "soon"))
+        fridge.add(Ingredient("eggs", "fresh"))
 
-    def test_record_cooking_gives_new_stamp(self):
-        is_new = record_cooking(self.data, TACOS, ["onion"])
-        self.assertTrue(is_new)
-        self.assertEqual(self.data["passport"], ["Mexican"])
+        recipes = [
+            # Recipe A: matches nothing urgent
+            {"name": "A", "area": "X", "ingredients": ["butter", "flour"]},
+            # Recipe B: rescues spinach (urgent) + garlic (soon)
+            {"name": "B", "area": "Y", "ingredients": ["spinach", "garlic", "cream"]},
+        ]
 
-    def test_same_country_gives_no_second_stamp(self):
-        record_cooking(self.data, TACOS, [])
-        is_new = record_cooking(self.data, TACOS, [])
+        ranked = rank_recipes(recipes, fridge)
+        self.assertEqual(ranked[0][0]["name"], "B")
+        self.assertEqual(ranked[0][1], {"spinach", "garlic"})  # rescued set
 
-        # No new stamp, but both meals are in the history
-        self.assertFalse(is_new)
-        self.assertEqual(len(self.data["passport"]), 1)
-        self.assertEqual(len(self.data["history"]), 2)
+    def test_tiebreak_by_missing(self):
+        """When rescued counts are equal, fewer missing items wins."""
+        fridge = Fridge()
+        fridge.add(Ingredient("spinach", "urgent"))
 
-    def test_unvisited_areas(self):
-        result = unvisited_areas(["Thai", "Italian", "Mexican"], ["Mexican"])
-        self.assertEqual(result, ["Italian", "Thai"])
+        recipes = [
+            {"name": "A", "area": "X", "ingredients": ["spinach", "x", "y", "z"]},
+            {"name": "B", "area": "Y", "ingredients": ["spinach", "x"]},
+        ]
 
-    def test_passport_progress(self):
-        self.assertEqual(passport_progress(["Thai", "Italian", "Mexican"], ["Thai"]), (1, 3))
+        ranked = rank_recipes(recipes, fridge)
+        # Both rescue 1, but B has 1 missing vs A's 3.
+        self.assertEqual(ranked[0][0]["name"], "B")
 
-    def test_most_common_empty_list(self):
-        self.assertIsNone(most_common([]))
 
-    def test_get_stats(self):
-        record_cooking(self.data, TACOS, ["onion", "tomato"])
-        record_cooking(self.data, TACOS, ["onion"])
-        record_cooking(self.data, PIZZA, [])
+class TestStampPassport(unittest.TestCase):
+    """Tests for passport stamping."""
 
-        stats = get_stats(self.data)
-        self.assertEqual(stats["cooked"], 3)
-        self.assertEqual(stats["rescued"], 3)
-        self.assertEqual(stats["favorite_area"], "Mexican")
-        
+    def test_new_stamp(self):
+        passport = ["Italian"]
+        self.assertTrue(stamp_passport(passport, "Mexican"))
+        self.assertIn("Mexican", passport)
+
+    def test_duplicate_stamp(self):
+        passport = ["Italian"]
+        self.assertFalse(stamp_passport(passport, "Italian"))
+        self.assertEqual(len(passport), 1)
+
+    def test_empty_passport(self):
+        passport = []
+        self.assertTrue(stamp_passport(passport, "Japanese"))
+        self.assertEqual(passport, ["Japanese"])
+
+
+class TestPickNextDestination(unittest.TestCase):
+    """Tests for choosing the next unvisited cuisine."""
+
+    def test_picks_unvisited(self):
+        dest = pick_next_destination(
+            ["Italian", "Mexican", "Japanese"], ["Italian"]
+        )
+        self.assertIn(dest, ["Mexican", "Japanese"])
+
+    def test_all_visited_returns_none(self):
+        dest = pick_next_destination(["Italian"], ["Italian"])
+        self.assertIsNone(dest)
+
+    def test_empty_areas(self):
+        dest = pick_next_destination([], [])
+        self.assertIsNone(dest)
+
+
+class TestComputeStatistics(unittest.TestCase):
+    """Tests for the statistics aggregation."""
+
+    def test_basic_stats(self):
+        history = [
+            {"recipe": "Pasta", "area": "Italian", "rescued": ["spinach", "cream"]},
+            {"recipe": "Tacos", "area": "Mexican", "rescued": ["spinach"]},
+        ]
+        passport = ["Italian", "Mexican"]
+        fridge = Fridge()
+        fridge.add(Ingredient("eggs", "urgent"))
+
+        stats = compute_statistics(history, passport, fridge)
+
+        self.assertEqual(stats["recipes_cooked"], 2)
+        self.assertEqual(stats["ingredients_rescued"], 3)
+        self.assertEqual(stats["countries_visited"], 2)
+        self.assertEqual(stats["fridge_size"], 1)
+        self.assertEqual(stats["urgent_count"], 1)
+        # "spinach" was rescued twice → most rescued
+        self.assertEqual(stats["top_rescued"], "spinach")
+
+    def test_empty_history(self):
+        stats = compute_statistics([], [], Fridge())
+        self.assertEqual(stats["recipes_cooked"], 0)
+        self.assertEqual(stats["ingredients_rescued"], 0)
+        self.assertIsNone(stats["top_rescued"])
+
+    def test_passport_is_a_copy(self):
+        """The returned passport list should be a copy, not the original."""
+        original = ["Italian"]
+        stats = compute_statistics([], original, Fridge())
+        stats["passport"].append("Mexican")
+        self.assertEqual(len(original), 1)  # original unaffected
+
+
 if __name__ == "__main__":
     unittest.main()
