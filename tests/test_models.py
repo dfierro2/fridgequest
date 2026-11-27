@@ -58,6 +58,28 @@ class TestIngredient(unittest.TestCase):
         b = Ingredient("eggs", "urgent")
         self.assertEqual(hash(a), hash(b))
 
+    def test_str(self):
+        """__str__ returns a human-readable representation."""
+        ing = Ingredient("milk", "soon")
+        self.assertEqual(str(ing), "milk (soon)")
+
+    def test_property_validates_status(self):
+        """Setting an invalid status via the property raises ValueError."""
+        ing = Ingredient("eggs")
+        with self.assertRaises(ValueError):
+            ing.status = "expired"
+
+    def test_property_allows_valid_change(self):
+        """Setting a valid status via the property works."""
+        ing = Ingredient("eggs", "fresh")
+        ing.status = "urgent"
+        self.assertEqual(ing.status, "urgent")
+
+    def test_is_valid_status_static(self):
+        """The static method checks whether a status string is allowed."""
+        self.assertTrue(Ingredient.is_valid_status("fresh"))
+        self.assertFalse(Ingredient.is_valid_status("rotten"))
+
 
 class TestFridge(unittest.TestCase):
     """Tests for the Fridge collection class."""
@@ -135,6 +157,19 @@ class TestFridge(unittest.TestCase):
         rebuilt = Fridge.from_list(data)
         self.assertEqual(len(rebuilt), 3)
         self.assertEqual(rebuilt.get_names(), {"spinach", "eggs", "milk"})
+
+    def test_str(self):
+        """__str__ returns a readable summary of the fridge contents."""
+        text = str(self.fridge)
+        self.assertIn("3 item(s)", text)
+        self.assertIn("urgent", text)
+
+    def test_status_counts(self):
+        """status_counts returns a dict with counts per status."""
+        counts = self.fridge.status_counts()
+        self.assertEqual(counts["urgent"], 1)
+        self.assertEqual(counts["soon"], 1)
+        self.assertEqual(counts["fresh"], 1)
 
 
 if __name__ == "__main__":

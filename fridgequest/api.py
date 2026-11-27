@@ -13,6 +13,34 @@ import requests
 BASE_URL = "https://www.themealdb.com/api/json/v1/1"
 
 
+# ── Helper functions for cleaning raw API data ──────────────────────────
+
+
+def extract_ingredients(meal: dict) -> list[str]:
+    """Pull non-empty ingredient names from a raw MealDB meal dict."""
+    ingredients: list[str] = []
+    for i in range(1, 21):
+        value = (meal.get(f"strIngredient{i}") or "").strip()
+        if value:
+            ingredients.append(value.lower())
+    return ingredients
+
+
+def simplify_meal(meal: dict) -> dict:
+    """Convert a raw MealDB meal dict into the simplified format used internally."""
+    return {
+        "id": meal["idMeal"],
+        "name": meal["strMeal"],
+        "area": meal.get("strArea", "Unknown"),
+        "ingredients": extract_ingredients(meal),
+        "instructions": meal.get("strInstructions", ""),
+        "thumb": meal.get("strMealThumb", ""),
+    }
+
+
+# ── Public API functions ────────────────────────────────────────────────
+
+
 def list_ingredients():
     """Return all ingredient names known to TheMealDB, sorted and lowercase.
 
@@ -70,24 +98,7 @@ def get_recipe_details(meal_id: str) -> dict | None:
     meals = resp.json().get("meals")
     if not meals:
         return None
-    meal = meals[0]
-
-    # The API stores ingredients in 20 numbered fields (strIngredient1 … 20).
-    # We collect the non-empty ones and lower-case them for easy comparison.
-    ingredients: list[str] = []
-    for i in range(1, 21):
-        value = (meal.get(f"strIngredient{i}") or "").strip()
-        if value:
-            ingredients.append(value.lower())
-
-    return {
-        "id": meal["idMeal"],
-        "name": meal["strMeal"],
-        "area": meal.get("strArea", "Unknown"),
-        "ingredients": ingredients,
-        "instructions": meal.get("strInstructions", ""),
-        "thumb": meal.get("strMealThumb", ""),
-    }
+    return simplify_meal(meals[0])
 
 
 def list_areas() -> list[str]:

@@ -27,13 +27,12 @@ from fridgequest.logic import (
 )
 from fridgequest.qr_export import create_shopping_qr
 
-
-# ── Page config (must be the first Streamlit command) ────────────────────
+# Page config (must be the first Streamlit command)
 
 st.set_page_config(page_title="FridgeQuest", page_icon="🧊")
 
 
-# ── Session state initialisation ────────────────────────────────────────
+# Session state initialisation ────────────────────────────────────────
 # We load from disk only once.  After that, session_state keeps the data
 # alive across reruns so we don't re-read the file on every click.
 
@@ -41,9 +40,7 @@ if "data" not in st.session_state:
     st.session_state.data = load_data()
 
 if "fridge" not in st.session_state:
-    st.session_state.fridge = Fridge.from_list(
-        st.session_state.data.get("fridge", [])
-    )
+    st.session_state.fridge = Fridge.from_list(st.session_state.data.get("fridge", []))
 
 # Index for browsing through recipe results in the Cook tab
 if "recipe_index" not in st.session_state:
@@ -56,16 +53,35 @@ STATUS_ICONS = {"fresh": "🟢", "soon": "🟡", "urgent": "🔴"}
 
 # Country flags used next to cuisine names in the UI
 AREA_FLAGS = {
-    "American": "🇺🇸", "British": "🇬🇧", "Canadian": "🇨🇦",
-    "Chinese": "🇨🇳", "Croatian": "🇭🇷", "Dutch": "🇳🇱",
-    "Egyptian": "🇪🇬", "Filipino": "🇵🇭", "French": "🇫🇷",
-    "Greek": "🇬🇷", "Indian": "🇮🇳", "Irish": "🇮🇪",
-    "Italian": "🇮🇹", "Jamaican": "🇯🇲", "Japanese": "🇯🇵",
-    "Kenyan": "🇰🇪", "Malaysian": "🇲🇾", "Mexican": "🇲🇽",
-    "Moroccan": "🇲🇦", "Norwegian": "🇳🇴", "Polish": "🇵🇱",
-    "Portuguese": "🇵🇹", "Russian": "🇷🇺", "Spanish": "🇪🇸",
-    "Thai": "🇹🇭", "Tunisian": "🇹🇳", "Turkish": "🇹🇷",
-    "Ukrainian": "🇺🇦", "Vietnamese": "🇻🇳",
+    "American": "🇺🇸",
+    "British": "🇬🇧",
+    "Canadian": "🇨🇦",
+    "Chinese": "🇨🇳",
+    "Croatian": "🇭🇷",
+    "Dutch": "🇳🇱",
+    "Egyptian": "🇪🇬",
+    "Filipino": "🇵🇭",
+    "French": "🇫🇷",
+    "Greek": "🇬🇷",
+    "Indian": "🇮🇳",
+    "Irish": "🇮🇪",
+    "Italian": "🇮🇹",
+    "Jamaican": "🇯🇲",
+    "Japanese": "🇯🇵",
+    "Kenyan": "🇰🇪",
+    "Malaysian": "🇲🇾",
+    "Mexican": "🇲🇽",
+    "Moroccan": "🇲🇦",
+    "Norwegian": "🇳🇴",
+    "Polish": "🇵🇱",
+    "Portuguese": "🇵🇹",
+    "Russian": "🇷🇺",
+    "Spanish": "🇪🇸",
+    "Thai": "🇹🇭",
+    "Tunisian": "🇹🇳",
+    "Turkish": "🇹🇷",
+    "Ukrainian": "🇺🇦",
+    "Vietnamese": "🇻🇳",
 }
 
 
@@ -84,6 +100,7 @@ def save_fridge(fridge):
 # ── Cached API wrappers ─────────────────────────────────────────────────
 # @st.cache_data tells Streamlit to call the function once and reuse the
 # result on every rerun, so we don't hammer the API on every click.
+
 
 @st.cache_data(show_spinner="Loading ingredients…")
 def cached_ingredient_names():
@@ -134,9 +151,22 @@ STATUS_HEADERS = {
 }
 
 FALLBACK_INGREDIENTS = [
-    "butter", "cheese", "chicken", "cream", "eggs", "flour", "garlic",
-    "lemon", "milk", "onion", "pasta", "potatoes", "rice", "salmon",
-    "spinach", "tomatoes",
+    "butter",
+    "cheese",
+    "chicken",
+    "cream",
+    "eggs",
+    "flour",
+    "garlic",
+    "lemon",
+    "milk",
+    "onion",
+    "pasta",
+    "potatoes",
+    "rice",
+    "salmon",
+    "spinach",
+    "tomatoes",
 ]
 
 
@@ -148,7 +178,9 @@ def show_fridge_tab():
     try:
         ingredient_options = cached_ingredient_names()
     except Exception:
-        st.warning("Could not load ingredient list from the internet. Using basic list.")
+        st.warning(
+            "Could not load ingredient list from the internet. Using basic list."
+        )
         ingredient_options = FALLBACK_INGREDIENTS
 
     if not ingredient_options:
@@ -164,7 +196,9 @@ def show_fridge_tab():
         new_item = Ingredient(chosen_name, chosen_status)
         if fridge.add(new_item):
             save_fridge(fridge)
-            st.success(f"Added {chosen_name} ({STATUS_ICONS[chosen_status]} {chosen_status}).")
+            st.success(
+                f"Added {chosen_name} ({STATUS_ICONS[chosen_status]} {chosen_status})."
+            )
         else:
             st.warning(f"{chosen_name} is already in your fridge.")
 
@@ -205,6 +239,7 @@ def show_fridge_tab():
 
 # ── Tab 2: Cook ──────────────────────────────────────────────────────────
 
+
 def record_meal(recipe, rescued_set):
     """Save the cooked meal, stamp the passport, and remove rescued items."""
     data = st.session_state.data
@@ -215,11 +250,13 @@ def record_meal(recipe, rescued_set):
 
     is_new_stamp = stamp_passport(passport, recipe["area"])
 
-    history.append({
-        "recipe": recipe["name"],
-        "area": recipe["area"],
-        "rescued": sorted(rescued_set),
-    })
+    history.append(
+        {
+            "recipe": recipe["name"],
+            "area": recipe["area"],
+            "rescued": sorted(rescued_set),
+        }
+    )
 
     for ing_name in rescued_set:
         fridge.remove(ing_name)
@@ -269,7 +306,9 @@ def show_recipe_card(recipe, rescued_set, missing_set, total_count):
                     st.balloons()
                     st.success(f"🎉 New stamp: {flag} {area}!")
                 else:
-                    st.success(f" Meal saved! ({flag} {area} was already in your passport)")
+                    st.success(
+                        f" Meal saved! ({flag} {area} was already in your passport)"
+                    )
         with col_btn2:
             if total_count > 1:
                 if st.button("Show another"):
@@ -306,14 +345,18 @@ def show_cook_tab():
         try:
             summaries = cached_search_by_ingredient(target.name)
         except Exception:
-            st.warning("Could not reach the recipe service. Check your internet connection.")
+            st.warning(
+                "Could not reach the recipe service. Check your internet connection."
+            )
             return
 
     else:
         try:
             all_areas = cached_areas()
         except Exception:
-            st.warning("Could not reach the recipe service. Check your internet connection.")
+            st.warning(
+                "Could not reach the recipe service. Check your internet connection."
+            )
             return
 
         unvisited = sorted([a for a in all_areas if a not in passport])
@@ -329,7 +372,9 @@ def show_cook_tab():
         try:
             summaries = cached_search_by_area(chosen_area)
         except Exception:
-            st.warning("Could not reach the recipe service. Check your internet connection.")
+            st.warning(
+                "Could not reach the recipe service. Check your internet connection."
+            )
             return
 
     if not summaries:
@@ -339,7 +384,9 @@ def show_cook_tab():
     try:
         full_recipes = fetch_full_recipes(summaries)
     except Exception:
-        st.warning("Could not reach the recipe service. Check your internet connection.")
+        st.warning(
+            "Could not reach the recipe service. Check your internet connection."
+        )
         return
 
     if not full_recipes:
@@ -359,6 +406,7 @@ def show_cook_tab():
 
 
 # ── Tab 3: Progress ──────────────────────────────────────────────────────
+
 
 def get_favorite_area(history):
     """Return the most frequently cooked cuisine area, or None if empty."""
@@ -404,7 +452,9 @@ def show_progress_tab():
     with col2:
         st.metric("Ingredients rescued", stats["ingredients_rescued"])
     with col3:
-        st.metric("Countries visited", f"{stats['countries_visited']} / {len(all_areas)}")
+        st.metric(
+            "Countries visited", f"{stats['countries_visited']} / {len(all_areas)}"
+        )
 
     # Favorite cuisine & most rescued ingredient
     st.subheader("⭐ Highlights")
@@ -412,7 +462,9 @@ def show_progress_tab():
     top_rescued = stats["top_rescued"]
 
     if not history:
-        st.info("Cook your first recipe to see your favorite cuisine and top rescued ingredient!")
+        st.info(
+            "Cook your first recipe to see your favorite cuisine and top rescued ingredient!"
+        )
     else:
         col_fav, col_top = st.columns(2)
         with col_fav:
@@ -463,7 +515,9 @@ def show_progress_tab():
                     f"— rescued: {rescued_str}"
                 )
             else:
-                st.write(f"• **{meal.get('recipe', 'Meal')}** ({flag_for(area)} {area})")
+                st.write(
+                    f"• **{meal.get('recipe', 'Meal')}** ({flag_for(area)} {area})"
+                )
 
 
 # ── Title ────────────────────────────────────────────────────────────────
@@ -471,9 +525,7 @@ def show_progress_tab():
 st.title("🧊 FridgeQuest")
 st.caption("Rescue food, explore cuisines, collect passport stamps!")
 
-tab_fridge, tab_cook, tab_progress = st.tabs(
-    ["🧊 Fridge", "🍳 Cook", "📊 My progress"]
-)
+tab_fridge, tab_cook, tab_progress = st.tabs(["🧊 Fridge", "🍳 Cook", "📊 My progress"])
 
 with tab_fridge:
     show_fridge_tab()

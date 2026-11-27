@@ -27,10 +27,7 @@ from fridgequest.logic import (
 )
 from fridgequest.qr_export import format_shopping_list, generate_shopping_qr
 
-
-# ═══════════════════════════════════════════════════════════════════════════
 # Constants
-# ═══════════════════════════════════════════════════════════════════════════
 
 BANNER = """
 ╔═══════════════════════════════════════╗
@@ -53,9 +50,8 @@ MENU = """
 STATUS_ICONS = {"fresh": "🟢", "soon": "🟡", "urgent": "🔴"}
 
 
-# ═══════════════════════════════════════════════════════════════════════════
 # Display helpers
-# ═══════════════════════════════════════════════════════════════════════════
+
 
 def display_fridge(fridge: Fridge) -> None:
     """Print every ingredient grouped by status, most urgent first."""
@@ -88,9 +84,8 @@ def display_recipe(recipe: dict, rescued: set, available: set, missing: set) -> 
     print()
 
 
-# ═══════════════════════════════════════════════════════════════════════════
 # Interactive flows (one function per menu option)
-# ═══════════════════════════════════════════════════════════════════════════
+
 
 def add_ingredient_flow(fridge: Fridge) -> bool:
     """Prompt the player to add one ingredient to the fridge."""
@@ -152,7 +147,8 @@ def change_or_remove_flow(fridge: Fridge) -> bool:
     return False
 
 
-# ── "Did you cook it?" shared flow ──────────────────────────────────────
+# "Did you cook it?" shared flow
+
 
 def did_you_cook_flow(
     recipe: dict,
@@ -184,11 +180,13 @@ def did_you_cook_flow(
         print(f"  🛂 '{area}' was already in your passport.")
 
     # 2) Cooking history
-    history.append({
-        "recipe": recipe["name"],
-        "area": area,
-        "rescued": sorted(rescued),
-    })
+    history.append(
+        {
+            "recipe": recipe["name"],
+            "area": area,
+            "rescued": sorted(rescued),
+        }
+    )
 
     # 3) Remove used ingredients from the fridge
     used = rescued | available
@@ -207,14 +205,17 @@ def did_you_cook_flow(
         for line in text.split("\n"):
             print(f"     {line}")
 
-        show_qr = input("\n  Generate QR code for shopping list? (y/n): ").strip().lower()
+        show_qr = (
+            input("\n  Generate QR code for shopping list? (y/n): ").strip().lower()
+        )
         if show_qr == "y":
             generate_shopping_qr(sorted(missing))
 
     print("  🎉 Great job, chef!\n")
 
 
-# ── Option 4 — Rescue recipe ────────────────────────────────────────────
+# Option 4 — Rescue recipe
+
 
 def rescue_recipe_flow(fridge: Fridge, passport: list, history: list) -> None:
     """Find recipes that rescue the most urgent ingredients from the fridge.
@@ -237,8 +238,10 @@ def rescue_recipe_flow(fridge: Fridge, passport: list, history: list) -> None:
         print("\n  Your fridge is empty — add ingredients first!\n")
         return
 
-    print(f"\n  🔍 Searching recipes for '{target.name}' "
-          f"({STATUS_ICONS[target.status]} {target.status})…")
+    print(
+        f"\n  🔍 Searching recipes for '{target.name}' "
+        f"({STATUS_ICONS[target.status]} {target.status})…"
+    )
 
     try:
         results = api.search_by_ingredient(target.name)
@@ -279,13 +282,15 @@ def rescue_recipe_flow(fridge: Fridge, passport: list, history: list) -> None:
     if choice.isdigit() and 1 <= int(choice) <= limit:
         idx = int(choice) - 1
         recipe, rescued, available, missing = ranked[idx]
-        did_you_cook_flow(recipe, rescued, available, missing,
-                          passport, history, fridge)
+        did_you_cook_flow(
+            recipe, rescued, available, missing, passport, history, fridge
+        )
     else:
         print("  Skipped.\n")
 
 
-# ── Option 5 — Passport & next destination ──────────────────────────────
+# Option 5 — Passport & next destination
+
 
 def passport_flow(passport: list, fridge: Fridge, history: list) -> None:
     """Show the passport and suggest a recipe from an unvisited cuisine."""
@@ -349,11 +354,11 @@ def passport_flow(passport: list, fridge: Fridge, history: list) -> None:
     )
 
     display_recipe(recipe, rescued, available, missing)
-    did_you_cook_flow(recipe, rescued, available, missing,
-                      passport, history, fridge)
+    did_you_cook_flow(recipe, rescued, available, missing, passport, history, fridge)
 
 
-# ── Option 6 — Statistics ───────────────────────────────────────────────
+# Option 6 — Statistics
+
 
 def statistics_flow(history: list, passport: list, fridge: Fridge) -> None:
     """Display a summary of the player's accumulated achievements."""
@@ -373,9 +378,10 @@ def statistics_flow(history: list, passport: list, fridge: Fridge) -> None:
     print()
 
 
-# ═══════════════════════════════════════════════════════════════════════════
+######
 # Main loop
-# ═══════════════════════════════════════════════════════════════════════════
+######
+
 
 def main() -> None:
     """Load data → run the interactive menu → save on every action."""
@@ -389,11 +395,13 @@ def main() -> None:
 
     def _save() -> None:
         """Persist current state to disk after every action."""
-        save_data({
-            "fridge": fridge.to_list(),
-            "passport": passport,
-            "history": history,
-        })
+        save_data(
+            {
+                "fridge": fridge.to_list(),
+                "passport": passport,
+                "history": history,
+            }
+        )
 
     while True:
         print(MENU)

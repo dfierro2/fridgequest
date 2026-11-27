@@ -19,17 +19,32 @@ class Ingredient:
     """Represents a single ingredient with a freshness status.
 
     Attributes:
-        name (str):   ingredient name, always stored in lowercase.
-        status (str): one of 'fresh', 'soon', or 'urgent'.
+        name (str):     ingredient name, always stored in lowercase.
+        _status (str):  one of 'fresh', 'soon', or 'urgent' (use the property).
     """
 
     def __init__(self, name: str, status: str = "fresh"):
-        # Normalise the name so "Spinach" and "spinach" are treated equally.
         self.name = name.lower().strip()
+        self.status = status          # goes through the @property setter
 
-        if status not in VALID_STATUSES:
-            raise ValueError(f"Status must be one of {VALID_STATUSES}, got '{status}'")
-        self.status = status
+    # ── Property for validated status access ─────────────────────────
+
+    @property
+    def status(self) -> str:
+        return self._status
+
+    @status.setter
+    def status(self, value: str):
+        if value not in VALID_STATUSES:
+            raise ValueError(f"Status must be one of {VALID_STATUSES}, got '{value}'")
+        self._status = value
+
+    # ── Static helper ────────────────────────────────────────────────
+
+    @staticmethod
+    def is_valid_status(status: str) -> bool:
+        """Check whether *status* is one of the allowed freshness levels."""
+        return status in VALID_STATUSES
 
     # ── Serialisation ────────────────────────────────────────────────
 
@@ -46,6 +61,9 @@ class Ingredient:
 
     def __repr__(self):
         return f"Ingredient({self.name!r}, {self.status!r})"
+
+    def __str__(self):
+        return f"{self.name} ({self.status})"
 
     def __eq__(self, other):
         """Two ingredients are equal when they share the same name."""
@@ -90,11 +108,9 @@ class Fridge:
     def change_status(self, name: str, new_status: str) -> bool:
         """Update an ingredient's status.  Returns False if not found."""
         name = name.lower().strip()
-        if new_status not in VALID_STATUSES:
-            raise ValueError(f"Status must be one of {VALID_STATUSES}, got '{new_status}'")
         for ing in self.ingredients:
             if ing.name == name:
-                ing.status = new_status
+                ing.status = new_status   # validated by the property setter
                 return True
         return False
 
@@ -133,6 +149,12 @@ class Fridge:
             fridge.add(Ingredient.from_dict(item))
         return fridge
 
+    # ── Query helpers (dict comprehension) ─────────────────────────
+
+    def status_counts(self) -> dict[str, int]:
+        """Return a count per status using dictionary comprehension."""
+        return {s: len(self.get_by_status(s)) for s in VALID_STATUSES}
+
     # ── Dunder helpers ───────────────────────────────────────────────
 
     def __len__(self):
@@ -140,3 +162,8 @@ class Fridge:
 
     def __repr__(self):
         return f"Fridge({self.ingredients!r})"
+
+    def __str__(self):
+        counts = self.status_counts()
+        parts = [f"{s}: {c}" for s, c in counts.items() if c > 0]
+        return f"Fridge with {len(self)} item(s) ({', '.join(parts)})"

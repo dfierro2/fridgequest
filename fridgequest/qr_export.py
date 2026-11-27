@@ -47,7 +47,7 @@ def generate_shopping_qr(
     """
     # The qrcode library is an optional dependency — gracefully degrade.
     try:
-        import qrcode                      # type: ignore[import-untyped]
+        import qrcode  # type: ignore[import-untyped]
     except ImportError:
         print("  ⚠️  Install 'qrcode' for QR support:  pip install \"qrcode[pil]\"")
         return None
@@ -74,6 +74,7 @@ def generate_shopping_qr(
 
 
 # ── Functions used by the Streamlit app ──────────────────────────────────
+
 
 def shopping_list_text(missing):
     """Turn a list of missing ingredients into a simple text for the QR code.
