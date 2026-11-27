@@ -1,10 +1,10 @@
-# 🧊 FridgeQuest
+# FridgeQuest
 
 FridgeQuest is a Python web app that helps you use food in your fridge before it goes bad and discover recipes from around the world. Recipes come from the free [TheMealDB API](https://www.themealdb.com/api.php).
 
 ![Screenshot placeholder](docs/screenshot.png)
 
-## ✨ Features
+# Features
 
 - **🧊 Virtual Fridge**: Add ingredients with a freshness status (`🟢 fresh`, `🟡 soon`, or `🔴 urgent`), update their status, or remove them.
 - **♻️ Rescue Mode**: Suggests recipes that save your most urgent ingredients first, ranked by how many at-risk items they rescue.
@@ -13,7 +13,7 @@ FridgeQuest is a Python web app that helps you use food in your fridge before it
 - **🛒 Shopping List QR Code**: Generate a QR code for missing ingredients so you can scan it on your phone before going to the store.
 - **📊 My Progress**: Track meals cooked, ingredients rescued, favorite cuisine, most rescued ingredient, and your last 5 cooked meals.
 
-## 🛠️ Installation
+## Installation
 
 1. Create and activate a virtual environment:
 
@@ -29,7 +29,7 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-## 🚀 How to Run
+## How to Run
 
 Start the Streamlit web app:
 
@@ -43,7 +43,7 @@ You can also run the terminal version:
 python main.py
 ```
 
-## 🧪 How to Run Tests
+## How to Run Tests
 
 Run the unit test suite with `unittest`:
 
@@ -51,7 +51,7 @@ Run the unit test suite with `unittest`:
 python -m unittest discover tests
 ```
 
-## 📁 Project Structure
+## Project Structure
 
 ```text
 fridgequest/
