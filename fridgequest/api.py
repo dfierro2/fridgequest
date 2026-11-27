@@ -8,9 +8,24 @@ here — that keeps the module easy to test with mocked responses.
 API docs: https://www.themealdb.com/api.php
 """
 
+import socket
+
 import requests
+import urllib3.util.connection
 
 BASE_URL = "https://www.themealdb.com/api/json/v1/1"
+
+_original_gai_family = urllib3.util.connection.allowed_gai_family
+
+
+def _get(url, **kwargs):
+    """requests.get wrapper that forces IPv4 to avoid IPv6 timeouts."""
+    old = urllib3.util.connection.allowed_gai_family
+    urllib3.util.connection.allowed_gai_family = lambda: socket.AF_INET
+    try:
+        return requests.get(url, **kwargs)
+    finally:
+        urllib3.util.connection.allowed_gai_family = old
 
 
 # ── Helper functions for cleaning raw API data ──────────────────────────
@@ -47,7 +62,7 @@ def list_ingredients():
     The Streamlit app uses this list in a selectbox so users pick real
     ingredient names that actually match recipes in the database.
     """
-    resp = requests.get(
+    resp = _get(
         f"{BASE_URL}/list.php",
         params={"i": "list"},
         timeout=10,
@@ -67,7 +82,7 @@ def search_by_ingredient(ingredient: str) -> list[dict]:
 
     An empty list means the API found nothing (not an error).
     """
-    resp = requests.get(
+    resp = _get(
         f"{BASE_URL}/filter.php",
         params={"i": ingredient},
         timeout=10,
@@ -88,7 +103,7 @@ def get_recipe_details(meal_id: str) -> dict | None:
     ``ingredients`` (list[str]), ``instructions``, and ``thumb``.
     Returns None if the id doesn't match anything.
     """
-    resp = requests.get(
+    resp = _get(
         f"{BASE_URL}/lookup.php",
         params={"i": meal_id},
         timeout=10,
@@ -106,7 +121,7 @@ def list_areas() -> list[str]:
 
     Example result: ``["American", "British", "Chinese", …]``
     """
-    resp = requests.get(
+    resp = _get(
         f"{BASE_URL}/list.php",
         params={"a": "list"},
         timeout=10,
@@ -122,7 +137,7 @@ def search_by_area(area: str) -> list[dict]:
 
     Returns the same lightweight format as :func:`search_by_ingredient`.
     """
-    resp = requests.get(
+    resp = _get(
         f"{BASE_URL}/filter.php",
         params={"a": area},
         timeout=10,

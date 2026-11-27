@@ -1,0 +1,22 @@
+{
+    "fridge": [
+        {
+            "name": "rice",
+            "status": "soon"
+        },
+        {
+            "name": "doner meat",
+            "status": "urgent"
+        },
+        {
+            "name": "caramel sauce",
+            "status": "fresh"
+        },
+        {
+            "name": "all purpose flour",
+            "status": "fresh"
+        }
+    ],
+    "passport": [],
+    "history": []
+}
