@@ -266,16 +266,54 @@ STATUS_LABELS = {"urgent": "Use now", "soon": "Use soon", "fresh": "Fresh"}
 STATUS_DOTS = {"urgent": "🔴", "soon": "🟡", "fresh": "🟢"}
 
 AREA_FLAGS = {
-    "American": "🇺🇸", "British": "🇬🇧", "Canadian": "🇨🇦",
-    "Chinese": "🇨🇳", "Croatian": "🇭🇷", "Dutch": "🇳🇱",
-    "Egyptian": "🇪🇬", "Filipino": "🇵🇭", "French": "🇫🇷",
-    "Greek": "🇬🇷", "Indian": "🇮🇳", "Irish": "🇮🇪",
-    "Italian": "🇮🇹", "Jamaican": "🇯🇲", "Japanese": "🇯🇵",
-    "Kenyan": "🇰🇪", "Malaysian": "🇲🇾", "Mexican": "🇲🇽",
-    "Moroccan": "🇲🇦", "Norwegian": "🇳🇴", "Polish": "🇵🇱",
-    "Portuguese": "🇵🇹", "Russian": "🇷🇺", "Spanish": "🇪🇸",
-    "Thai": "🇹🇭", "Tunisian": "🇹🇳", "Turkish": "🇹🇷",
-    "Ukrainian": "🇺🇦", "Vietnamese": "🇻🇳",
+    "Afghan": "🇦🇫", "Albanian": "🇦🇱", "Algerian": "🇩🇿", "American": "🇺🇸",
+    "Andorran": "🇦🇩", "Angolan": "🇦🇴", "Antiguan, Barbudan": "🇦🇬", "Argentine": "🇦🇷",
+    "Armenian": "🇦🇲", "Aruban": "🇦🇼", "Australian": "🇦🇺", "Austrian": "🇦🇹",
+    "Azerbaijani": "🇦🇿", "Bahamian": "🇧🇸", "Bahraini": "🇧🇭", "Bangladeshi": "🇧🇩",
+    "Barbadian": "🇧🇧", "Belarusian": "🇧🇾", "Belgian": "🇧🇪", "Belizean": "🇧🇿",
+    "Beninese": "🇧🇯", "Bermudian": "🇧🇲", "Bhutanese": "🇧🇹", "Bolivian": "🇧🇴",
+    "Bosnian, Herzegovinian": "🇧🇦", "Brazilian": "🇧🇷", "British": "🇬🇧", "Bruneian": "🇧🇳",
+    "Bulgarian": "🇧🇬", "Burkinabe": "🇧🇫", "Burmese": "🇲🇲", "Burundian": "🇧🇮",
+    "Cambodian": "🇰🇭", "Cameroonian": "🇨🇲", "Canadian": "🇨🇦", "Cape Verdian": "🇨🇻",
+    "Caymanian": "🇰🇾", "Central African": "🇨🇫", "Chadian": "🇹🇩", "Channel Islander": "🇬🇬",
+    "Chilean": "🇨🇱", "Chinese": "🇨🇳", "Colombian": "🇨🇴", "Congolese": "🇨🇬",
+    "Costa Rican": "🇨🇷", "Croatian": "🇭🇷", "Cuban": "🇨🇺", "Cypriot": "🇨🇾",
+    "Czech": "🇨🇿", "Danish": "🇩🇰", "Djibouti": "🇩🇯", "Dominican": "🇩🇴",
+    "Dutch": "🇳🇱", "Ecuadorean": "🇪🇨", "Egyptian": "🇪🇬", "Emirati": "🇦🇪",
+    "Equatorial Guinean": "🇬🇶", "Eritrean": "🇪🇷", "Estonian": "🇪🇪", "Ethiopian": "🇪🇹",
+    "Faroese": "🇫🇴", "Fijian": "🇫🇯", "Filipino": "🇵🇭", "Finnish": "🇫🇮",
+    "French": "🇫🇷", "Gabonese": "🇬🇦", "Gambian": "🇬🇲", "Georgian": "🇬🇪",
+    "German": "🇩🇪", "Ghanaian": "🇬🇭", "Gibraltar": "🇬🇮", "Greek": "🇬🇷",
+    "Greenlandic": "🇬🇱", "Grenadian": "🇬🇩", "Guadeloupian": "🇬🇵", "Guamanian": "🇬🇺",
+    "Guatemalan": "🇬🇹", "Guinea-Bissauan": "🇬🇼", "Guinean": "🇬🇳", "Guyanese": "🇬🇾",
+    "Haitian": "🇭🇹", "Honduran": "🇭🇳", "Hong Konger": "🇭🇰", "Hungarian": "🇭🇺",
+    "Icelander": "🇮🇸", "Indian": "🇮🇳", "Indonesian": "🇮🇩", "Iranian": "🇮🇷",
+    "Iraqi": "🇮🇶", "Irish": "🇮🇪", "Israeli": "🇮🇱", "Italian": "🇮🇹",
+    "Ivorian": "🇨🇮", "Jamaican": "🇯🇲", "Japanese": "🇯🇵", "Jordanian": "🇯🇴",
+    "Kazakhstani": "🇰🇿", "Kenyan": "🇰🇪", "Kirghiz": "🇰🇬", "Kosovar": "🇽🇰",
+    "Kuwaiti": "🇰🇼", "Laotian": "🇱🇦", "Latvian": "🇱🇻", "Lebanese": "🇱🇧",
+    "Liberian": "🇱🇷", "Libyan": "🇱🇾", "Liechtensteiner": "🇱🇮", "Lithuanian": "🇱🇹",
+    "Luxembourger": "🇱🇺", "Macedonian": "🇲🇰", "Malagasy": "🇲🇬", "Malawian": "🇲🇼",
+    "Malaysian": "🇲🇾", "Maldivan": "🇲🇻", "Malian": "🇲🇱", "Maltese": "🇲🇹",
+    "Mauritian": "🇲🇺", "Mexican": "🇲🇽", "Moldovan": "🇲🇩", "Mongolian": "🇲🇳",
+    "Montenegrin": "🇲🇪", "Moroccan": "🇲🇦", "Mosotho": "🇱🇸", "Motswana": "🇧🇼",
+    "Mozambican": "🇲🇿", "Namibian": "🇳🇦", "Nepalese": "🇳🇵", "New Zealander": "🇳🇿",
+    "Ni-Vanuatu": "🇻🇺", "Nicaraguan": "🇳🇮", "Nigerian": "🇳🇬", "Nigerien": "🇳🇪",
+    "North Korean": "🇰🇵", "Norwegian": "🇳🇴", "Omani": "🇴🇲", "Pakistani": "🇵🇰",
+    "Palestinian": "🇵🇸", "Panamanian": "🇵🇦", "Papua New Guinean": "🇵🇬", "Paraguayan": "🇵🇾",
+    "Peruvian": "🇵🇪", "Polish": "🇵🇱", "Portuguese": "🇵🇹", "Puerto Rican": "🇵🇷",
+    "Qatari": "🇶🇦", "Romanian": "🇷🇴", "Russian": "🇷🇺", "Rwandan": "🇷🇼",
+    "Saint Lucian": "🇱🇨", "Salvadoran": "🇸🇻", "Sammarinese": "🇸🇲", "Samoan": "🇼🇸",
+    "Saudi Arabian": "🇸🇦", "Senegalese": "🇸🇳", "Serbian": "🇷🇸", "Seychellois": "🇸🇨",
+    "Sierra Leonean": "🇸🇱", "Singaporean": "🇸🇬", "Slovak": "🇸🇰", "Slovene": "🇸🇮",
+    "Solomon Islander": "🇸🇧", "Somali": "🇸🇴", "South African": "🇿🇦", "South Korean": "🇰🇷",
+    "South Sudanese": "🇸🇸", "Spanish": "🇪🇸", "Sri Lankan": "🇱🇰", "Sudanese": "🇸🇩",
+    "Surinamer": "🇸🇷", "Swedish": "🇸🇪", "Swiss": "🇨🇭", "Syrian": "🇸🇾",
+    "Tadzhik": "🇹🇯", "Taiwanese": "🇹🇼", "Tanzanian": "🇹🇿", "Thai": "🇹🇭",
+    "Togolese": "🇹🇬", "Tongan": "🇹🇴", "Trinidadian": "🇹🇹", "Tunisian": "🇹🇳",
+    "Turkish": "🇹🇷", "Turkmen": "🇹🇲", "Tuvaluan": "🇹🇻", "Ugandan": "🇺🇬",
+    "Ukrainian": "🇺🇦", "Uruguayan": "🇺🇾", "Uzbekistani": "🇺🇿", "Venezuelan": "🇻🇪",
+    "Vietnamese": "🇻🇳", "Yemeni": "🇾🇪", "Zambian": "🇿🇲", "Zimbabwean": "🇿🇼",
 }
 
 FALLBACK_INGREDIENTS = [
@@ -357,7 +395,7 @@ def show_fridge_tab():
                                          key="add_ingredient_status",
                                          format_func=lambda s: s.capitalize())
         with col_b:
-            if st.button("Add ingredient", use_container_width=True, type="primary"):
+            if st.button("Add ingredient", width="stretch", type="primary"):
                 new_item = Ingredient(chosen_name, chosen_status)
                 if fridge.add(new_item):
                     save_fridge(fridge)
@@ -435,7 +473,7 @@ def show_recipe_card(recipe, rescued_set, missing_set, total_count):
     flag = flag_for(area)
 
     if recipe.get("thumb"):
-        st.image(recipe["thumb"], use_container_width=True)
+        st.image(recipe["thumb"], width="stretch")
 
     st.markdown(
         f'<div class="recipe-label">BASED ON YOUR FRIDGE</div>'
@@ -468,7 +506,7 @@ def show_recipe_card(recipe, rescued_set, missing_set, total_count):
 
     col_btn1, col_btn2 = st.columns(2)
     with col_btn1:
-        if st.button("I cooked this!", type="primary", use_container_width=True):
+        if st.button("I cooked this!", type="primary", width="stretch"):
             is_new = record_meal(recipe, rescued_set)
             if is_new:
                 st.balloons()
@@ -477,7 +515,7 @@ def show_recipe_card(recipe, rescued_set, missing_set, total_count):
                 st.success(f"Meal saved! ({flag} {area} already in passport)")
     with col_btn2:
         if total_count > 1:
-            if st.button("Show another", use_container_width=True):
+            if st.button("Show another", width="stretch"):
                 st.session_state.recipe_index = (
                     st.session_state.recipe_index + 1
                 ) % total_count
