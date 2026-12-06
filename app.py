@@ -6,6 +6,8 @@ interaction.  We store all data in st.session_state and cache API calls
 with @st.cache_data to avoid reloading on every click.
 """
 
+import random
+
 import streamlit as st
 
 from fridgequest.models import Ingredient, Fridge, VALID_STATUSES
@@ -20,6 +22,7 @@ from fridgequest.logic import (
     rescue_suggestions,
     favorite_country,
     stamp_passport,
+    pick_next_destination,
     countries_with_recipes,
     recipes_from_country,
     compute_statistics,
@@ -126,23 +129,43 @@ st.markdown("""
         margin: 24px 0 8px 0;
     }
 
-    /* Fridge: status groups */
-    .status-header {
+    /* Fridge: summary pills at the top */
+    .fridge-summary {
         display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 10px 0 6px 0;
-        border-bottom: 1px solid #E6E8E1;
-        margin: 8px 0 6px 0;
+        gap: 8px;
+        margin: 6px 0 4px 0;
     }
-    .status-label {
-        font-weight: 700;
-        font-size: 0.95rem;
-    }
-    .status-count {
-        color: #6F786C;
+    .pill {
+        flex: 1;
+        border-radius: 14px;
+        padding: 10px 14px;
         font-size: 0.85rem;
     }
+    .pill b {
+        display: block;
+        font-size: 1.4rem;
+        font-weight: 800;
+    }
+    .pill-urgent { background: #FBE7E4; color: #A93226; }
+    .pill-soon   { background: #FDF3D8; color: #8A6512; }
+    .pill-fresh  { background: #E8EFE7; color: #2B4A39; }
+
+    /* Fridge: group titles */
+    .status-header {
+        font-weight: 700;
+        font-size: 0.95rem;
+        color: #6F786C;
+        margin: 18px 0 6px 0;
+    }
+
+    /* Fridge: every ingredient card gets a coloured border on the left */
+    [class*="st-key-fridge-"] {
+        background: white;
+        gap: 0;
+    }
+    [class*="st-key-fridge-urgent"] { border-left: 5px solid #D9534F !important; }
+    [class*="st-key-fridge-soon"]   { border-left: 5px solid #E8B13A !important; }
+    [class*="st-key-fridge-fresh"]  { border-left: 5px solid #5E9C6E !important; }
 
     /* Rounded pictures, like in food apps */
     [data-testid="stImage"] img {
@@ -461,19 +484,22 @@ def show_fridge_tab():
     if not ingredient_options:
         ingredient_options = FALLBACK_INGREDIENTS
 
+    # Add form: ingredient, status and button in one row
     with st.container(border=True):
-        chosen_name = st.selectbox("Ingredient", ingredient_options, label_visibility="collapsed",
-                                   key="add_ingredient_name")
-        col_s, col_b = st.columns([2, 1])
-        with col_s:
-            status_display = list(VALID_STATUSES)
-            chosen_status = st.selectbox("Status", status_display, label_visibility="collapsed",
+        col_name, col_status, col_btn = st.columns([2.2, 1.3, 1], vertical_alignment="bottom")
+        with col_name:
+            chosen_name = st.selectbox("Add to your fridge", ingredient_options, index=None,
+                                       placeholder="Search an ingredient…",
+                                       key="add_ingredient_name")
+        with col_status:
+            chosen_status = st.selectbox("Status", list(VALID_STATUSES),
                                          key="add_ingredient_status",
-                                         format_func=lambda s: s.capitalize())
-        with col_b:
-            if st.button("Add ingredient", width="stretch", type="primary"):
-                new_item = Ingredient(chosen_name, chosen_status)
-                if fridge.add(new_item):
+                                         format_func=lambda s: STATUS_LABELS[s])
+        with col_btn:
+            if st.button("Add", width="stretch", type="primary"):
+                if chosen_name is None:
+                    st.warning("Pick an ingredient first.")
+                elif fridge.add(Ingredient(chosen_name, chosen_status)):
                     save_fridge(fridge)
                     st.rerun()
                 else:
@@ -483,39 +509,47 @@ def show_fridge_tab():
         st.info("Your fridge is empty. Add something to get started!")
         return
 
+    # Small summary: how many items per status
+    counts = fridge.status_counts()
+    pills_html = ""
+    for status in ("urgent", "soon", "fresh"):
+        pills_html += (f'<div class="pill pill-{status}"><b>{counts[status]}</b>'
+                       f'{STATUS_LABELS[status]}</div>')
+    st.markdown(f'<div class="fridge-summary">{pills_html}</div>', unsafe_allow_html=True)
+
     for status in ("urgent", "soon", "fresh"):
         items = fridge.get_by_status(status)
         if not items:
             continue
 
-        st.markdown(
-            f'<div class="status-header">'
-            f'<span class="status-label">{STATUS_DOTS[status]} {STATUS_LABELS[status]}</span>'
-            f'<span class="status-count">{len(items)} item{"s" if len(items) != 1 else ""}</span>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
+        st.markdown(f'<div class="status-header">{STATUS_LABELS[status]}</div>',
+                    unsafe_allow_html=True)
 
         for ing in items:
-            col_name, col_status, col_del = st.columns([3, 1.5, 0.5])
-            with col_name:
-                st.markdown(f"**{ing.name.capitalize()}**")
-            with col_status:
-                current_idx = VALID_STATUSES.index(ing.status)
-                new_status = st.selectbox(
-                    "status", list(VALID_STATUSES), index=current_idx,
-                    key=f"status_{ing.name}", label_visibility="collapsed",
-                    format_func=lambda s: s.capitalize(),
-                )
-                if new_status != ing.status:
-                    fridge.change_status(ing.name, new_status)
-                    save_fridge(fridge)
-                    st.rerun()
-            with col_del:
-                if st.button("✕", key=f"del_{ing.name}"):
-                    fridge.remove(ing.name)
-                    save_fridge(fridge)
-                    st.rerun()
+            # The key gives the card a CSS class, so it gets a coloured border
+            card_key = f"fridge-{status}-{ing.name.replace(' ', '_')}"
+            with st.container(border=True, key=card_key):
+                col_name, col_status, col_del = st.columns([2, 2.6, 0.5],
+                                                           vertical_alignment="center")
+                with col_name:
+                    st.markdown(f"**{ing.name.capitalize()}**")
+                with col_status:
+                    new_status = st.segmented_control(
+                        "status", list(VALID_STATUSES)[::-1], default=ing.status,
+                        key=f"status_{ing.name}", label_visibility="collapsed",
+                        format_func=lambda s: STATUS_LABELS[s],
+                    )
+                    # None means the user clicked the active button again
+                    if new_status and new_status != ing.status:
+                        fridge.change_status(ing.name, new_status)
+                        save_fridge(fridge)
+                        st.rerun()
+                with col_del:
+                    if st.button("", icon=":material/delete:", key=f"del_{ing.name}",
+                                 help="Remove from fridge"):
+                        fridge.remove(ing.name)
+                        save_fridge(fridge)
+                        st.rerun()
 
 
 # ── Tab 2: Cook ─────────────────────────────────────────────────────────
@@ -712,19 +746,48 @@ def show_cook_tab():
             st.warning("Could not reach the recipe service. Check your connection.")
             return
 
-        # Only countries that really have recipes, and not visited yet
+        # Only countries that really have recipes
         countries = countries_with_recipes(all_recipes)
-        unvisited = [c for c in countries if c not in passport]
-        if not unvisited:
-            st.success("You visited every country!")
+        only_new = st.toggle("Only countries I haven't cooked yet")
+        if only_new:
+            countries = [c for c in countries if c not in passport]
+            if not countries:
+                st.success("You visited every country!")
+                return
+
+        labels = []
+        for c in countries:
+            label = f"{flag_for(c)} {c}"
+            if c in passport:
+                label += "  ✓"
+            labels.append(label)
+
+        def surprise_me():
+            # Pick a random country you haven't cooked yet (or any, if all done)
+            new_country = pick_next_destination(countries, passport) or random.choice(countries)
+            st.session_state.explore_country = labels[countries.index(new_country)]
+            st.session_state.recipe_index = 0
+
+        col_search, col_random = st.columns([3, 1], vertical_alignment="bottom")
+        with col_search:
+            chosen_label = st.selectbox(
+                "Which country do you feel like?", labels, index=None,
+                placeholder="Type a country, e.g. Italy", key="explore_country",
+                on_change=lambda: st.session_state.update(recipe_index=0),
+            )
+        with col_random:
+            st.button("Surprise me", width="stretch", on_click=surprise_me)
+
+        if chosen_label is None:
+            st.caption(f"{len(countries)} countries to choose from. ✓ means you already cooked from there.")
             return
 
-        country_labels = [f"{flag_for(c)} {c}" for c in unvisited]
-        chosen_label = st.selectbox("Pick a country to explore", country_labels)
-        chosen_country = unvisited[country_labels.index(chosen_label)]
+        chosen_country = countries[labels.index(chosen_label)]
+        country_recipes = recipes_from_country(all_recipes, chosen_country)
+        st.caption(f"{len(country_recipes)} dishes from {chosen_country}")
 
         # These recipes already have all details, so we can rank them directly
-        ranked = rank_recipes(recipes_from_country(all_recipes, chosen_country), fridge)
+        ranked = rank_recipes(country_recipes, fridge)
 
     idx = st.session_state.recipe_index % len(ranked)
     recipe, rescued_set, available_set, missing_set = ranked[idx]
