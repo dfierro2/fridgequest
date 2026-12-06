@@ -29,6 +29,16 @@ class TestApiHelpers(unittest.TestCase):
         self.assertEqual(meal["name"], "Test Pasta")
         self.assertEqual(meal["area"], "Italian")
 
+    def test_simplify_meal_prefers_country(self):
+        # Newer API data: strArea is None, the country is in strCountry
+        meal = simplify_meal({**FAKE_MEAL, "strArea": None, "strCountry": "Colombia"})
+        self.assertEqual(meal["area"], "Colombia")
+
+    def test_simplify_meal_unknown_area(self):
+        # Neither field filled -> "Unknown" instead of None
+        meal = simplify_meal({**FAKE_MEAL, "strArea": None})
+        self.assertEqual(meal["area"], "Unknown")
+
 
 if __name__ == "__main__":
     unittest.main()

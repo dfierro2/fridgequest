@@ -79,6 +79,19 @@ def stamp_passport(passport: list[str], area: str) -> bool:
     return False
 
 
+def countries_with_recipes(recipes: list[dict]) -> list[str]:
+    """Return every country that has at least one recipe, sorted A–Z.
+
+    A set removes duplicates, sorted() turns it back into a list.
+    """
+    return sorted({r["area"] for r in recipes if r["area"] != "Unknown"})
+
+
+def recipes_from_country(recipes: list[dict], country: str) -> list[dict]:
+    """Return only the recipes from *country*."""
+    return [r for r in recipes if r["area"] == country]
+
+
 def pick_next_destination(
     all_areas: list[str],
     passport: list[str],

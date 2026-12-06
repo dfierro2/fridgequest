@@ -12,15 +12,16 @@ from fridgequest.models import Ingredient, Fridge, VALID_STATUSES
 from fridgequest.storage import load_data, save_data
 from fridgequest.api import (
     list_ingredients,
-    list_areas,
+    get_all_recipes,
     search_by_ingredient,
-    search_by_area,
     get_recipe_details,
 )
 from fridgequest.logic import (
     compute_rescue,
     rank_recipes,
     stamp_passport,
+    countries_with_recipes,
+    recipes_from_country,
     compute_statistics,
 )
 from fridgequest.qr_export import create_shopping_qr, shopping_list_text, get_app_url
@@ -296,55 +297,24 @@ STATUS_ICONS = {"fresh": "🟢", "soon": "🟡", "urgent": "🔴"}
 STATUS_LABELS = {"urgent": "Use now", "soon": "Use soon", "fresh": "Fresh"}
 STATUS_DOTS = {"urgent": "🔴", "soon": "🟡", "fresh": "🟢"}
 
-AREA_FLAGS = {
-    "Afghan": "🇦🇫", "Albanian": "🇦🇱", "Algerian": "🇩🇿", "American": "🇺🇸",
-    "Andorran": "🇦🇩", "Angolan": "🇦🇴", "Antiguan, Barbudan": "🇦🇬", "Argentine": "🇦🇷",
-    "Armenian": "🇦🇲", "Aruban": "🇦🇼", "Australian": "🇦🇺", "Austrian": "🇦🇹",
-    "Azerbaijani": "🇦🇿", "Bahamian": "🇧🇸", "Bahraini": "🇧🇭", "Bangladeshi": "🇧🇩",
-    "Barbadian": "🇧🇧", "Belarusian": "🇧🇾", "Belgian": "🇧🇪", "Belizean": "🇧🇿",
-    "Beninese": "🇧🇯", "Bermudian": "🇧🇲", "Bhutanese": "🇧🇹", "Bolivian": "🇧🇴",
-    "Bosnian, Herzegovinian": "🇧🇦", "Brazilian": "🇧🇷", "British": "🇬🇧", "Bruneian": "🇧🇳",
-    "Bulgarian": "🇧🇬", "Burkinabe": "🇧🇫", "Burmese": "🇲🇲", "Burundian": "🇧🇮",
-    "Cambodian": "🇰🇭", "Cameroonian": "🇨🇲", "Canadian": "🇨🇦", "Cape Verdian": "🇨🇻",
-    "Caymanian": "🇰🇾", "Central African": "🇨🇫", "Chadian": "🇹🇩", "Channel Islander": "🇬🇬",
-    "Chilean": "🇨🇱", "Chinese": "🇨🇳", "Colombian": "🇨🇴", "Congolese": "🇨🇬",
-    "Costa Rican": "🇨🇷", "Croatian": "🇭🇷", "Cuban": "🇨🇺", "Cypriot": "🇨🇾",
-    "Czech": "🇨🇿", "Danish": "🇩🇰", "Djibouti": "🇩🇯", "Dominican": "🇩🇴",
-    "Dutch": "🇳🇱", "Ecuadorean": "🇪🇨", "Egyptian": "🇪🇬", "Emirati": "🇦🇪",
-    "Equatorial Guinean": "🇬🇶", "Eritrean": "🇪🇷", "Estonian": "🇪🇪", "Ethiopian": "🇪🇹",
-    "Faroese": "🇫🇴", "Fijian": "🇫🇯", "Filipino": "🇵🇭", "Finnish": "🇫🇮",
-    "French": "🇫🇷", "Gabonese": "🇬🇦", "Gambian": "🇬🇲", "Georgian": "🇬🇪",
-    "German": "🇩🇪", "Ghanaian": "🇬🇭", "Gibraltar": "🇬🇮", "Greek": "🇬🇷",
-    "Greenlandic": "🇬🇱", "Grenadian": "🇬🇩", "Guadeloupian": "🇬🇵", "Guamanian": "🇬🇺",
-    "Guatemalan": "🇬🇹", "Guinea-Bissauan": "🇬🇼", "Guinean": "🇬🇳", "Guyanese": "🇬🇾",
-    "Haitian": "🇭🇹", "Honduran": "🇭🇳", "Hong Konger": "🇭🇰", "Hungarian": "🇭🇺",
-    "Icelander": "🇮🇸", "Indian": "🇮🇳", "Indonesian": "🇮🇩", "Iranian": "🇮🇷",
-    "Iraqi": "🇮🇶", "Irish": "🇮🇪", "Israeli": "🇮🇱", "Italian": "🇮🇹",
-    "Ivorian": "🇨🇮", "Jamaican": "🇯🇲", "Japanese": "🇯🇵", "Jordanian": "🇯🇴",
-    "Kazakhstani": "🇰🇿", "Kenyan": "🇰🇪", "Kirghiz": "🇰🇬", "Kosovar": "🇽🇰",
-    "Kuwaiti": "🇰🇼", "Laotian": "🇱🇦", "Latvian": "🇱🇻", "Lebanese": "🇱🇧",
-    "Liberian": "🇱🇷", "Libyan": "🇱🇾", "Liechtensteiner": "🇱🇮", "Lithuanian": "🇱🇹",
-    "Luxembourger": "🇱🇺", "Macedonian": "🇲🇰", "Malagasy": "🇲🇬", "Malawian": "🇲🇼",
-    "Malaysian": "🇲🇾", "Maldivan": "🇲🇻", "Malian": "🇲🇱", "Maltese": "🇲🇹",
-    "Mauritian": "🇲🇺", "Mexican": "🇲🇽", "Moldovan": "🇲🇩", "Mongolian": "🇲🇳",
-    "Montenegrin": "🇲🇪", "Moroccan": "🇲🇦", "Mosotho": "🇱🇸", "Motswana": "🇧🇼",
-    "Mozambican": "🇲🇿", "Namibian": "🇳🇦", "Nepalese": "🇳🇵", "New Zealander": "🇳🇿",
-    "Ni-Vanuatu": "🇻🇺", "Nicaraguan": "🇳🇮", "Nigerian": "🇳🇬", "Nigerien": "🇳🇪",
-    "North Korean": "🇰🇵", "Norwegian": "🇳🇴", "Omani": "🇴🇲", "Pakistani": "🇵🇰",
-    "Palestinian": "🇵🇸", "Panamanian": "🇵🇦", "Papua New Guinean": "🇵🇬", "Paraguayan": "🇵🇾",
-    "Peruvian": "🇵🇪", "Polish": "🇵🇱", "Portuguese": "🇵🇹", "Puerto Rican": "🇵🇷",
-    "Qatari": "🇶🇦", "Romanian": "🇷🇴", "Russian": "🇷🇺", "Rwandan": "🇷🇼",
-    "Saint Lucian": "🇱🇨", "Salvadoran": "🇸🇻", "Sammarinese": "🇸🇲", "Samoan": "🇼🇸",
-    "Saudi Arabian": "🇸🇦", "Senegalese": "🇸🇳", "Serbian": "🇷🇸", "Seychellois": "🇸🇨",
-    "Sierra Leonean": "🇸🇱", "Singaporean": "🇸🇬", "Slovak": "🇸🇰", "Slovene": "🇸🇮",
-    "Solomon Islander": "🇸🇧", "Somali": "🇸🇴", "South African": "🇿🇦", "South Korean": "🇰🇷",
-    "South Sudanese": "🇸🇸", "Spanish": "🇪🇸", "Sri Lankan": "🇱🇰", "Sudanese": "🇸🇩",
-    "Surinamer": "🇸🇷", "Swedish": "🇸🇪", "Swiss": "🇨🇭", "Syrian": "🇸🇾",
-    "Tadzhik": "🇹🇯", "Taiwanese": "🇹🇼", "Tanzanian": "🇹🇿", "Thai": "🇹🇭",
-    "Togolese": "🇹🇬", "Tongan": "🇹🇴", "Trinidadian": "🇹🇹", "Tunisian": "🇹🇳",
-    "Turkish": "🇹🇷", "Turkmen": "🇹🇲", "Tuvaluan": "🇹🇻", "Ugandan": "🇺🇬",
-    "Ukrainian": "🇺🇦", "Uruguayan": "🇺🇾", "Uzbekistani": "🇺🇿", "Venezuelan": "🇻🇪",
-    "Vietnamese": "🇻🇳", "Yemeni": "🇾🇪", "Zambian": "🇿🇲", "Zimbabwean": "🇿🇼",
+# Flags for every country that has recipes in TheMealDB
+COUNTRY_FLAGS = {
+    "Afghanistan": "🇦🇫", "Albania": "🇦🇱", "Algeria": "🇩🇿", "Andorra": "🇦🇩",
+    "Angola": "🇦🇴", "Antigua and Barbuda": "🇦🇬", "Argentina": "🇦🇷", "Armenia": "🇦🇲",
+    "Aruba": "🇦🇼", "Australia": "🇦🇺", "Austria": "🇦🇹", "Azerbaijan": "🇦🇿",
+    "Bahamas": "🇧🇸", "Bangladesh": "🇧🇩", "Barbados": "🇧🇧", "Belgium": "🇧🇪",
+    "Botswana": "🇧🇼", "Brazil": "🇧🇷", "Bulgaria": "🇧🇬", "Cambodia": "🇰🇭",
+    "Canada": "🇨🇦", "Cayman Islands": "🇰🇾", "Chile": "🇨🇱", "China": "🇨🇳",
+    "Colombia": "🇨🇴", "Costa Rica": "🇨🇷", "Croatia": "🇭🇷", "Cuba": "🇨🇺",
+    "Denmark": "🇩🇰", "Dominica": "🇩🇲", "Egypt": "🇪🇬", "Estonia": "🇪🇪",
+    "France": "🇫🇷", "Greece": "🇬🇷", "India": "🇮🇳",
+    "Ireland": "🇮🇪", "Italy": "🇮🇹", "Jamaica": "🇯🇲", "Japan": "🇯🇵",
+    "Kenya": "🇰🇪", "Laos": "🇱🇦", "Malaysia": "🇲🇾", "Mexico": "🇲🇽",
+    "Morocco": "🇲🇦", "Netherlands": "🇳🇱", "Norway": "🇳🇴", "Philippines": "🇵🇭",
+    "Poland": "🇵🇱", "Portugal": "🇵🇹", "Russia": "🇷🇺", "Saudi Arabia": "🇸🇦",
+    "Slovakia": "🇸🇰", "Spain": "🇪🇸", "Syria": "🇸🇾", "Thailand": "🇹🇭",
+    "Tunisia": "🇹🇳", "Turkey": "🇹🇷", "Ukraine": "🇺🇦", "United Kingdom": "🇬🇧",
+    "United States": "🇺🇸", "Uruguay": "🇺🇾", "Venezuela": "🇻🇪", "Vietnam": "🇻🇳",
 }
 
 FALLBACK_INGREDIENTS = [
@@ -355,7 +325,7 @@ FALLBACK_INGREDIENTS = [
 
 
 def flag_for(area):
-    return AREA_FLAGS.get(area, "🌍")
+    return COUNTRY_FLAGS.get(area, "🌍")
 
 
 def save_fridge(fridge):
@@ -371,19 +341,14 @@ def cached_ingredient_names():
     return list_ingredients()
 
 
-@st.cache_data(show_spinner="Loading countries…")
-def cached_areas():
-    return list_areas()
+@st.cache_data(show_spinner="Loading all recipes (only the first time)…")
+def cached_all_recipes():
+    return get_all_recipes()
 
 
 @st.cache_data(show_spinner="Searching recipes…")
 def cached_search_by_ingredient(name):
     return search_by_ingredient(name)
-
-
-@st.cache_data(show_spinner="Searching recipes…")
-def cached_search_by_area(area):
-    return search_by_area(area)
 
 
 @st.cache_data(show_spinner="Loading recipe details…")
@@ -589,26 +554,28 @@ def show_cook_tab():
             return
     else:
         try:
-            all_areas = cached_areas()
+            all_recipes = cached_all_recipes()
         except Exception:
             st.warning("Could not reach the recipe service. Check your connection.")
             return
 
-        unvisited = sorted([a for a in all_areas if a not in passport])
+        # Only countries that really have recipes, and not visited yet
+        countries = countries_with_recipes(all_recipes)
+        unvisited = [c for c in countries if c not in passport]
         if not unvisited:
             st.success("You visited every country!")
             return
 
-        area_labels = [f"{flag_for(a)} {a}" for a in unvisited]
-        chosen_label = st.selectbox("Pick a country to explore", area_labels)
-        chosen_idx = area_labels.index(chosen_label)
-        chosen_area = unvisited[chosen_idx]
+        country_labels = [f"{flag_for(c)} {c}" for c in unvisited]
+        chosen_label = st.selectbox("Pick a country to explore", country_labels)
+        chosen_country = unvisited[country_labels.index(chosen_label)]
 
-        try:
-            summaries = cached_search_by_area(chosen_area)
-        except Exception:
-            st.warning("Could not reach the recipe service. Check your connection.")
-            return
+        # These recipes already have all details, so we can rank them directly
+        ranked = rank_recipes(recipes_from_country(all_recipes, chosen_country), fridge)
+        idx = st.session_state.recipe_index % len(ranked)
+        recipe, rescued_set, _available_set, missing_set = ranked[idx]
+        show_recipe_card(recipe, rescued_set, missing_set, len(ranked))
+        return
 
     if not summaries:
         st.info("No recipes found, try another option.")
@@ -659,11 +626,9 @@ def show_progress_tab():
     stats = compute_statistics(history, passport, fridge)
 
     try:
-        all_areas = cached_areas()
+        all_areas = countries_with_recipes(cached_all_recipes())
     except Exception:
-        all_areas = sorted(AREA_FLAGS.keys())
-    if not all_areas:
-        all_areas = sorted(AREA_FLAGS.keys())
+        all_areas = sorted(COUNTRY_FLAGS.keys())
 
     st.markdown('<div class="section-title">My progress</div>', unsafe_allow_html=True)
     st.markdown(

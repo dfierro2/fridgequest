@@ -9,6 +9,7 @@ API docs: https://www.themealdb.com/api.php
 """
 
 import socket
+import string
 
 import requests
 import urllib3.util.connection
@@ -46,7 +47,9 @@ def simplify_meal(meal: dict) -> dict:
     return {
         "id": meal["idMeal"],
         "name": meal["strMeal"],
-        "area": meal.get("strArea", "Unknown"),
+        # TheMealDB always fills "strCountry" (e.g. "Italy"), while "strArea"
+        # is often empty (None).  So we use the country first.
+        "area": meal.get("strCountry") or meal.get("strArea") or "Unknown",
         "ingredients": extract_ingredients(meal),
         "instructions": meal.get("strInstructions", ""),
         "thumb": meal.get("strMealThumb", ""),
@@ -149,3 +152,20 @@ def search_by_area(area: str) -> list[dict]:
         {"id": m["idMeal"], "name": m["strMeal"], "thumb": m["strMealThumb"]}
         for m in meals
     ]
+
+
+def get_all_recipes() -> list[dict]:
+    """Download every recipe of TheMealDB (about 800) with full details.
+
+    The API can search recipes by their first letter, so we simply ask
+    for "a", "b", "c", ... "z" (26 requests) and put all results together.
+    The app caches the result, so this only happens once.
+    """
+    recipes: list[dict] = []
+    for letter in string.ascii_lowercase:
+        resp = _get(f"{BASE_URL}/search.php", params={"f": letter}, timeout=10)
+        resp.raise_for_status()
+        meals = resp.json().get("meals") or []
+        for meal in meals:
+            recipes.append(simplify_meal(meal))
+    return recipes

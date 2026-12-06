@@ -14,6 +14,8 @@ from fridgequest.logic import (
     stamp_passport,
     pick_next_destination,
     compute_statistics,
+    countries_with_recipes,
+    recipes_from_country,
 )
 
 
@@ -168,6 +170,25 @@ class TestComputeStatistics(unittest.TestCase):
         stats = compute_statistics([], original, Fridge())
         stats["passport"].append("Mexican")
         self.assertEqual(len(original), 1)  # original unaffected
+
+
+
+class TestCountries(unittest.TestCase):
+    """Tests for listing countries and filtering recipes by country."""
+
+    RECIPES = [
+        {"name": "Pizza", "area": "Italy"},
+        {"name": "Pasta", "area": "Italy"},
+        {"name": "Tacos", "area": "Mexico"},
+        {"name": "Mystery", "area": "Unknown"},
+    ]
+
+    def test_countries_are_unique_and_sorted(self):
+        self.assertEqual(countries_with_recipes(self.RECIPES), ["Italy", "Mexico"])
+
+    def test_recipes_from_country(self):
+        names = [r["name"] for r in recipes_from_country(self.RECIPES, "Italy")]
+        self.assertEqual(names, ["Pizza", "Pasta"])
 
 
 if __name__ == "__main__":
