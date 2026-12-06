@@ -24,6 +24,8 @@ from fridgequest.logic import (
     stamp_passport,
     pick_next_destination,
     compute_statistics,
+    countries_with_recipes,
+    recipes_from_country,
 )
 from fridgequest.qr_export import format_shopping_list, generate_shopping_qr
 
@@ -308,42 +310,24 @@ def passport_flow(passport: list, fridge: Fridge, history: list) -> None:
     else:
         print("      (No stamps yet — start cooking!)")
 
-    # Fetch all areas and pick a random unvisited one
+    # Download all recipes once and keep only countries that have recipes
+    print("\n  Loading recipes…")
     try:
-        all_areas = api.list_areas()
+        all_recipes = api.get_all_recipes()
     except Exception as exc:
         print(f"  ⚠️  API error: {exc}")
         return
 
-    destination = pick_next_destination(all_areas, passport)
+    countries = countries_with_recipes(all_recipes)
+    destination = pick_next_destination(countries, passport)
     if destination is None:
         print("\n  🏆 AMAZING! You've visited every cuisine in the world! 🌍\n")
         return
 
     print(f"\n  ✈️  Next destination: {destination}!")
-    print(f"  Searching for {destination} recipes…")
 
-    try:
-        results = api.search_by_area(destination)
-    except Exception as exc:
-        print(f"  ⚠️  API error: {exc}")
-        return
-
-    if not results:
-        print(f"  😕 No recipes found for {destination}.")
-        return
-
-    # Pick a random recipe and show its details
-    meal = random.choice(results[:10])
-    try:
-        recipe = api.get_recipe_details(meal["id"])
-    except Exception as exc:
-        print(f"  ⚠️  API error: {exc}")
-        return
-
-    if not recipe:
-        print("  ⚠️  Could not fetch recipe details.")
-        return
+    # The recipes already contain all details, so we just pick one
+    recipe = random.choice(recipes_from_country(all_recipes, destination))
 
     # Analyse against the fridge
     recipe_set = set(recipe["ingredients"])
