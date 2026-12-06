@@ -24,6 +24,12 @@ from fridgequest.logic import (
 class TestComputeRescue(unittest.TestCase):
     """Tests for the set-based rescue computation."""
 
+    def test_basic_ingredients_are_never_missing(self):
+        """Water, salt and pepper should not end up on the shopping list."""
+        recipe = {"pasta", "warm water", "salt", "black pepper"}
+        _, _, missing = compute_rescue(recipe, set(), set())
+        self.assertEqual(missing, {"pasta"})
+
     def test_mixed_rescue(self):
         """Recipe needs 4 items: 1 rescued, 1 available, 2 missing."""
         recipe_ings = {"spinach", "cream", "garlic", "pasta"}

@@ -8,6 +8,14 @@ every function trivially unit-testable.
 
 import random
 
+# Things everybody has at home.  Nobody adds "warm water" to their fridge,
+# so these never count as missing and never go on the shopping list.
+BASIC_INGREDIENTS = {
+    "water", "warm water", "cold water", "hot water", "boiling water", "ice cubes",
+    "salt", "sea salt", "kosher salt", "coarse salt",
+    "pepper", "black pepper", "ground black pepper",
+}
+
 
 # ── Rescue logic ─────────────────────────────────────────────────────────
 
@@ -28,11 +36,12 @@ def compute_rescue(
 
         * **rescued** — in the fridge *and* urgent/soon → saved from waste.
         * **available** — in the fridge but still fresh → handy, not critical.
-        * **missing** — not in the fridge at all → the shopping list.
+        * **missing** — not in the fridge and not a basic ingredient
+          (water, salt, pepper, ...) → the shopping list.
     """
     rescued = recipe_ingredients & urgent_or_soon
     available = (recipe_ingredients & fridge_names) - rescued
-    missing = recipe_ingredients - fridge_names
+    missing = recipe_ingredients - fridge_names - BASIC_INGREDIENTS
     return rescued, available, missing
 
 
