@@ -23,9 +23,40 @@ from fridgequest.logic import (
     stamp_passport,
     compute_statistics,
 )
-from fridgequest.qr_export import create_shopping_qr
+from fridgequest.qr_export import create_shopping_qr, shopping_list_text, get_app_url
 
 st.set_page_config(page_title="FridgeQuest", page_icon="🧊", layout="centered")
+
+
+# ── Shopping list page (opened from the QR code on the phone) ───────────
+
+def show_shopping_page(items):
+    """Show only the shopping list with a copy button (st.code has one built in)."""
+    st.title("🛒 Shopping list")
+    st.caption("Tap the copy icon in the box and paste the list into your notes.")
+    st.code(shopping_list_text(items), language=None)
+
+
+def app_url_for_phone():
+    """Return the address the phone should open.
+
+    st.context.url is the address in the browser right now.
+    Online (e.g. on Streamlit Cloud) we can use it directly.
+    On "localhost" the phone can't reach it, so we use the
+    computer's address in the Wi-Fi instead.
+    """
+    url = st.context.url.split("?")[0].rstrip("/")
+    if "localhost" in url or "127.0.0.1" in url:
+        return get_app_url()
+    return url
+
+
+# If the link has "?list=..." we show the shopping list page and stop here,
+# so the rest of the app (fridge, recipes, ...) is not shown on the phone.
+if "list" in st.query_params:
+    items = [i for i in st.query_params["list"].split(",") if i]
+    show_shopping_page(items)
+    st.stop()
 
 # ── Custom CSS ──────────────────────────────────────────────────────────
 
@@ -523,8 +554,8 @@ def show_recipe_card(recipe, rescued_set, missing_set, total_count):
 
     if missing_set:
         if st.button("Shopping list QR"):
-            qr_path = create_shopping_qr(sorted(missing_set))
-            st.image(qr_path, caption="Scan for your shopping list", width=220)
+            qr_path = create_shopping_qr(sorted(missing_set), base_url=app_url_for_phone())
+            st.image(qr_path, caption="Scan with your phone to open the list", width=220)
 
 
 def show_cook_tab():

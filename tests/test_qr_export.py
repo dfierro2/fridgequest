@@ -6,7 +6,7 @@ import os
 import tempfile
 import unittest
 
-from fridgequest.qr_export import shopping_list_text, create_shopping_qr
+from fridgequest.qr_export import shopping_list_text, create_shopping_qr, shopping_list_link
 
 
 class TestShoppingListText(unittest.TestCase):
@@ -15,7 +15,7 @@ class TestShoppingListText(unittest.TestCase):
     def test_formats_sorted_items(self):
         """Items should be sorted alphabetically, each on its own line."""
         result = shopping_list_text(["pasta", "cream", "butter"])
-        self.assertIn("FridgeQuest shopping list:", result)
+        self.assertIn("Shopping list", result)
         self.assertIn("- butter", result)
         self.assertIn("- cream", result)
         self.assertIn("- pasta", result)
@@ -25,7 +25,7 @@ class TestShoppingListText(unittest.TestCase):
     def test_empty_list(self):
         """An empty list should still have the header."""
         result = shopping_list_text([])
-        self.assertIn("FridgeQuest shopping list:", result)
+        self.assertIn("Shopping list", result)
 
 
 class TestCreateShoppingQR(unittest.TestCase):
@@ -46,6 +46,19 @@ class TestCreateShoppingQR(unittest.TestCase):
         self.assertTrue(os.path.exists(self.temp_path))
         self.assertEqual(result, self.temp_path)
 
+
+class TestShoppingListLink(unittest.TestCase):
+    """Tests for the link to the shopping list page."""
+
+    def test_link_contains_items(self):
+        """The link should point to the app and carry the sorted items."""
+        link = shopping_list_link(["pasta", "cream"], base_url="http://192.168.1.20:8501")
+        self.assertEqual(link, "http://192.168.1.20:8501/?list=cream%2Cpasta")
+
+    def test_spaces_are_encoded(self):
+        """Spaces in ingredient names must be encoded for the link."""
+        link = shopping_list_link(["soy sauce"], base_url="http://x")
+        self.assertIn("soy%20sauce", link)
 
 if __name__ == "__main__":
     unittest.main()
