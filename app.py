@@ -149,11 +149,12 @@ st.markdown("""
         border-radius: 18px;
     }
 
-    /* Recipe picture: always 4:3, so it grows with the screen width */
+    /* Recipe picture: the API pictures are square, so we show them square
+       and nothing gets cut off */
     .recipe-hero {
         width: 100%;
         height: auto;
-        aspect-ratio: 4 / 3;
+        aspect-ratio: 1 / 1;
         object-fit: cover !important;   /* Streamlit sets "scale-down" */
         border-radius: 18px;
         margin-bottom: 14px;
@@ -166,7 +167,7 @@ st.markdown("""
         line-height: 1.2;
         letter-spacing: -0.5px;
         color: #22302A;
-        margin: 4px 0 4px 0;
+        margin: 0 0 4px 0;
     }
     .recipe-area {
         font-size: 1rem;
@@ -607,40 +608,48 @@ def show_recipe_card(recipe, rescued_set, available_set, missing_set, total_coun
     area = recipe["area"]
     flag = flag_for(area)
 
-    st.markdown(
-        f'<div class="recipe-title">{recipe["name"]}</div>'
-        f'<div class="recipe-area">{flag} {area}</div>',
-        unsafe_allow_html=True,
-    )
-    if recipe.get("thumb"):
-        st.markdown(f'<img class="recipe-hero" src="{recipe["thumb"]}">', unsafe_allow_html=True)
+    # Picture on the left, information on the right.
+    # On a phone Streamlit puts the columns below each other automatically.
+    col_img, col_info = st.columns([1, 1], gap="medium")
 
-    if rescued_set:
-        st.markdown(
-            f'<div class="info-box info-uses"><b>Uses up from your fridge</b>'
-            f'{", ".join(sorted(rescued_set))}</div>',
-            unsafe_allow_html=True,
-        )
+    with col_img:
+        if recipe.get("thumb"):
+            st.markdown(f'<img class="recipe-hero" src="{recipe["thumb"]}">',
+                        unsafe_allow_html=True)
 
-    if available_set:
+    with col_info:
         st.markdown(
-            f'<div class="info-box info-have"><b>Also from your fridge</b>'
-            f'{", ".join(sorted(available_set))}</div>',
+            f'<div class="recipe-title">{recipe["name"]}</div>'
+            f'<div class="recipe-area">{flag} {area}</div>',
             unsafe_allow_html=True,
         )
 
-    if missing_set:
-        st.markdown(
-            f'<div class="info-box info-needs"><b>You still need</b>'
-            f'{", ".join(sorted(missing_set))}</div>',
-            unsafe_allow_html=True,
-        )
-    else:
-        st.markdown(
-            '<div class="info-box info-uses"><b>Good news</b>'
-            'You have everything you need.</div>',
-            unsafe_allow_html=True,
-        )
+        if rescued_set:
+            st.markdown(
+                f'<div class="info-box info-uses"><b>Uses up from your fridge</b>'
+                f'{", ".join(sorted(rescued_set))}</div>',
+                unsafe_allow_html=True,
+            )
+
+        if available_set:
+            st.markdown(
+                f'<div class="info-box info-have"><b>Also from your fridge</b>'
+                f'{", ".join(sorted(available_set))}</div>',
+                unsafe_allow_html=True,
+            )
+
+        if missing_set:
+            st.markdown(
+                f'<div class="info-box info-needs"><b>You still need</b>'
+                f'{", ".join(sorted(missing_set))}</div>',
+                unsafe_allow_html=True,
+            )
+        else:
+            st.markdown(
+                '<div class="info-box info-uses"><b>Good news</b>'
+                'You have everything you need.</div>',
+                unsafe_allow_html=True,
+            )
 
     with st.expander("Ingredients and steps"):
         show_ingredients_and_steps(recipe)
