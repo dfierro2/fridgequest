@@ -16,6 +16,8 @@ from fridgequest.logic import (
     compute_statistics,
     countries_with_recipes,
     recipes_from_country,
+    rescue_suggestions,
+    favorite_country,
 )
 
 
@@ -189,6 +191,39 @@ class TestCountries(unittest.TestCase):
     def test_recipes_from_country(self):
         names = [r["name"] for r in recipes_from_country(self.RECIPES, "Italy")]
         self.assertEqual(names, ["Pizza", "Pasta"])
+
+
+
+class TestRescueSuggestions(unittest.TestCase):
+    """Rescue mode shows every recipe that uses something from the fridge."""
+
+    def test_keeps_only_recipes_that_use_the_fridge(self):
+        fridge = Fridge()
+        fridge.add(Ingredient("rice", "soon"))
+        fridge.add(Ingredient("milk", "fresh"))
+        recipes = [
+            {"name": "Pizza", "ingredients": ["flour", "cheese"]},
+            {"name": "Latte", "ingredients": ["milk", "coffee"]},
+            {"name": "Rice pudding", "ingredients": ["rice", "milk", "sugar"]},
+        ]
+        names = [entry[0]["name"] for entry in rescue_suggestions(recipes, fridge)]
+        # Pizza uses nothing from the fridge, rice pudding saves the rice
+        self.assertEqual(names, ["Rice pudding", "Latte"])
+
+
+class TestFavoriteCountry(unittest.TestCase):
+    """The favourite is the most cooked country, the latest one wins a tie."""
+
+    def test_most_cooked_wins(self):
+        history = [{"area": "Italy"}, {"area": "Mexico"}, {"area": "Italy"}]
+        self.assertEqual(favorite_country(history), "Italy")
+
+    def test_tie_takes_most_recent(self):
+        history = [{"area": "Colombia"}, {"area": "Venezuela"}, {"area": "France"}]
+        self.assertEqual(favorite_country(history), "France")
+
+    def test_empty_history(self):
+        self.assertIsNone(favorite_country([]))
 
 
 if __name__ == "__main__":

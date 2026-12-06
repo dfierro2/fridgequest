@@ -13,12 +13,12 @@ from fridgequest.storage import load_data, save_data
 from fridgequest.api import (
     list_ingredients,
     get_all_recipes,
-    search_by_ingredient,
-    get_recipe_details,
 )
 from fridgequest.logic import (
     compute_rescue,
     rank_recipes,
+    rescue_suggestions,
+    favorite_country,
     stamp_passport,
     countries_with_recipes,
     recipes_from_country,
@@ -149,6 +149,15 @@ st.markdown("""
         border-radius: 18px;
     }
 
+    /* Recipe picture: same height for every recipe, cut to fit */
+    .recipe-hero {
+        width: 100%;
+        height: 260px;
+        object-fit: cover !important;   /* Streamlit sets "scale-down" */
+        border-radius: 18px;
+        margin-bottom: 14px;
+    }
+
     /* Recipe card */
     .recipe-title {
         font-size: 1.7rem;
@@ -156,7 +165,7 @@ st.markdown("""
         line-height: 1.2;
         letter-spacing: -0.5px;
         color: #22302A;
-        margin: 14px 0 4px 0;
+        margin: 4px 0 4px 0;
     }
     .recipe-area {
         font-size: 1rem;
@@ -177,6 +186,11 @@ st.markdown("""
     .info-uses {
         background: #E8EFE7;
         color: #2B4A39;
+    }
+    .info-have {
+        background: white;
+        border: 1px solid #E6E8E1;
+        color: #22302A;
     }
     .info-needs {
         background: #FBEFE3;
@@ -330,7 +344,7 @@ st.markdown("""
         width: 72px;
         height: 72px;
         border-radius: 12px;
-        object-fit: cover;
+        object-fit: cover !important;
     }
     .meal-name {
         font-weight: 700;
@@ -429,25 +443,6 @@ def cached_ingredient_names():
 @st.cache_data(show_spinner="Loading all recipes (only the first time)…")
 def cached_all_recipes():
     return get_all_recipes()
-
-
-@st.cache_data(show_spinner="Searching recipes…")
-def cached_search_by_ingredient(name):
-    return search_by_ingredient(name)
-
-
-@st.cache_data(show_spinner="Loading recipe details…")
-def cached_recipe_details(meal_id):
-    return get_recipe_details(meal_id)
-
-
-def fetch_full_recipes(summary_list, limit=8):
-    recipes = []
-    for item in summary_list[:limit]:
-        detail = cached_recipe_details(item["id"])
-        if detail is not None:
-            recipes.append(detail)
-    return recipes
 
 
 # ── Tab 1: Fridge ───────────────────────────────────────────────────────
@@ -577,6 +572,24 @@ def show_ingredients_and_steps(recipe):
     st.markdown(steps_html, unsafe_allow_html=True)
 
 
+def show_shopping_qr(recipe, missing_set):
+    """QR code on the left, the list with amounts on the right."""
+    measures = recipe.get("measures", {})
+    col_qr, col_list = st.columns([1, 1.3])
+    with col_qr:
+        qr_path = create_shopping_qr(sorted(missing_set), base_url=app_url_for_phone())
+        st.image(qr_path, width="stretch")
+    with col_list:
+        st.markdown("**Scan with your phone** to take this list to the store.")
+        items_html = ""
+        for name in sorted(missing_set):
+            items_html += (
+                f'<div class="ing-line"><span>{name.capitalize()}</span>'
+                f'<span class="amount">{measures.get(name, "")}</span></div>'
+            )
+        st.markdown(items_html, unsafe_allow_html=True)
+
+
 def cooked_message_html(rescued_set, is_new, area):
     """Build the little summary box that appears after cooking."""
     rows = ""
@@ -589,23 +602,29 @@ def cooked_message_html(rescued_set, is_new, area):
     return f'<div class="cooked-box"><div class="cooked-title">✓ Meal saved</div>{rows}</div>'
 
 
-def show_recipe_card(recipe, rescued_set, missing_set, total_count):
+def show_recipe_card(recipe, rescued_set, available_set, missing_set, total_count):
     area = recipe["area"]
     flag = flag_for(area)
-
-    if recipe.get("thumb"):
-        st.image(recipe["thumb"], width="stretch")
 
     st.markdown(
         f'<div class="recipe-title">{recipe["name"]}</div>'
         f'<div class="recipe-area">{flag} {area}</div>',
         unsafe_allow_html=True,
     )
+    if recipe.get("thumb"):
+        st.markdown(f'<img class="recipe-hero" src="{recipe["thumb"]}">', unsafe_allow_html=True)
 
     if rescued_set:
         st.markdown(
             f'<div class="info-box info-uses"><b>Uses up from your fridge</b>'
             f'{", ".join(sorted(rescued_set))}</div>',
+            unsafe_allow_html=True,
+        )
+
+    if available_set:
+        st.markdown(
+            f'<div class="info-box info-have"><b>Also from your fridge</b>'
+            f'{", ".join(sorted(available_set))}</div>',
             unsafe_allow_html=True,
         )
 
@@ -625,6 +644,10 @@ def show_recipe_card(recipe, rescued_set, missing_set, total_count):
     with st.expander("Ingredients and steps"):
         show_ingredients_and_steps(recipe)
 
+    if missing_set:
+        with st.expander(f"Shopping list ({len(missing_set)} items)"):
+            show_shopping_qr(recipe, missing_set)
+
     col_btn1, col_btn2 = st.columns(2)
     with col_btn1:
         if st.button("I cooked this!", type="primary", width="stretch"):
@@ -641,11 +664,6 @@ def show_recipe_card(recipe, rescued_set, missing_set, total_count):
                 ) % total_count
                 st.rerun()
 
-    if missing_set:
-        if st.button("Shopping list QR"):
-            qr_path = create_shopping_qr(sorted(missing_set), base_url=app_url_for_phone())
-            st.image(qr_path, caption="Scan with your phone to open the list", width=220)
-
 
 def show_cook_tab():
     fridge = st.session_state.fridge
@@ -657,23 +675,26 @@ def show_cook_tab():
     mode = st.radio("mode", ["Rescue", "Explore"], horizontal=True,
                     label_visibility="collapsed")
 
-    summaries = []
-
     if mode == "Rescue":
-        target = fridge.get_most_urgent()
-        if target is None:
+        if len(fridge) == 0:
             st.info("Add ingredients to your fridge first to get recipe suggestions.")
             return
 
-        st.caption(
-            f"Recipes that use up your {STATUS_ICONS[target.status]} "
-            f"**{target.name}** first"
-        )
         try:
-            summaries = cached_search_by_ingredient(target.name)
+            all_recipes = cached_all_recipes()
         except Exception:
             st.warning("Could not reach the recipe service. Check your connection.")
             return
+
+        # Every recipe that uses at least one thing from the fridge,
+        # the ones that save "use now" / "use soon" items come first
+        ranked = rescue_suggestions(all_recipes, fridge)
+        if not ranked:
+            st.info("No recipe uses your ingredients yet. Try adding more to your fridge.")
+            return
+
+        st.caption(f"{len(ranked)} recipes use something from your fridge. "
+                   "The ones that save food first are shown first.")
     else:
         try:
             all_recipes = cached_all_recipes()
@@ -694,50 +715,14 @@ def show_cook_tab():
 
         # These recipes already have all details, so we can rank them directly
         ranked = rank_recipes(recipes_from_country(all_recipes, chosen_country), fridge)
-        idx = st.session_state.recipe_index % len(ranked)
-        recipe, rescued_set, _available_set, missing_set = ranked[idx]
-        show_recipe_card(recipe, rescued_set, missing_set, len(ranked))
-        return
-
-    if not summaries:
-        st.info("No recipes found, try another option.")
-        return
-
-    try:
-        full_recipes = fetch_full_recipes(summaries)
-    except Exception:
-        st.warning("Could not reach the recipe service. Check your connection.")
-        return
-
-    if not full_recipes:
-        st.info("No recipes found, try another option.")
-        return
-
-    ranked = rank_recipes(full_recipes, fridge)
-    if not ranked:
-        st.info("No recipes found, try another option.")
-        return
 
     idx = st.session_state.recipe_index % len(ranked)
-    recipe, rescued_set, _available_set, missing_set = ranked[idx]
+    recipe, rescued_set, available_set, missing_set = ranked[idx]
 
-    show_recipe_card(recipe, rescued_set, missing_set, len(ranked))
+    show_recipe_card(recipe, rescued_set, available_set, missing_set, len(ranked))
 
 
 # ── Tab 3: Progress ────────────────────────────────────────────────────
-
-def get_favorite_area(history):
-    if not history:
-        return None
-    counts = {}
-    for entry in history:
-        area = entry.get("area")
-        if area:
-            counts[area] = counts.get(area, 0) + 1
-    if not counts:
-        return None
-    return max(counts, key=counts.get)
-
 
 def show_progress_tab():
     data = st.session_state.data
@@ -779,7 +764,7 @@ def show_progress_tab():
         )
 
     # Highlights
-    fav_area = get_favorite_area(history)
+    fav_area = favorite_country(history)
     top_rescued = stats["top_rescued"]
 
     fav_display = f"{flag_for(fav_area)} {fav_area}" if fav_area else "Nothing yet"

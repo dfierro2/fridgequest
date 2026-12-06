@@ -66,6 +66,17 @@ def rank_recipes(
     return scored
 
 
+def rescue_suggestions(all_recipes: list[dict], fridge) -> list[tuple[dict, set, set, set]]:
+    """Return every recipe that uses at least one ingredient from the fridge.
+
+    The list is ranked with :func:`rank_recipes`, so recipes that save the
+    most "urgent"/"soon" ingredients come first.
+    """
+    ranked = rank_recipes(all_recipes, fridge)
+    # entry = (recipe, rescued, available, missing)
+    return [entry for entry in ranked if entry[1] or entry[2]]
+
+
 # ── Passport ─────────────────────────────────────────────────────────────
 
 def stamp_passport(passport: list[str], area: str) -> bool:
@@ -105,6 +116,26 @@ def pick_next_destination(
     if not unvisited:
         return None
     return random.choice(unvisited)
+
+
+def favorite_country(history: list[dict]) -> str | None:
+    """Return the country you cooked from most often.
+
+    If several countries are tied, the one you cooked most recently wins.
+    """
+    counts: dict[str, int] = {}
+    for entry in history:
+        area = entry.get("area")
+        if area:
+            counts[area] = counts.get(area, 0) + 1
+
+    favorite = None
+    # Go through the history in order; ">=" lets a later country win a tie
+    for entry in history:
+        area = entry.get("area")
+        if area and (favorite is None or counts[area] >= counts[favorite]):
+            favorite = area
+    return favorite
 
 
 # ── Statistics ───────────────────────────────────────────────────────────
