@@ -149,10 +149,11 @@ st.markdown("""
         border-radius: 18px;
     }
 
-    /* Recipe picture: same height for every recipe, cut to fit */
+    /* Recipe picture: always 4:3, so it grows with the screen width */
     .recipe-hero {
         width: 100%;
-        height: 260px;
+        height: auto;
+        aspect-ratio: 4 / 3;
         object-fit: cover !important;   /* Streamlit sets "scale-down" */
         border-radius: 18px;
         margin-bottom: 14px;
