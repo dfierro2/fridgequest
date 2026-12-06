@@ -225,21 +225,131 @@ st.markdown("""
     /* Progress: passport stamps */
     .passport-grid {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(3, 1fr);
         gap: 8px;
     }
     .passport-cell {
-        background: #E8EFE7;
-        border-radius: 14px;
-        padding: 14px 8px;
+        background: white;
+        border: 1px solid #E6E8E1;
+        border-radius: 16px;
+        padding: 16px 8px 12px 8px;
         text-align: center;
-        font-size: 0.85rem;
-        font-weight: 600;
+        font-size: 0.9rem;
+        font-weight: 700;
     }
     .passport-cell .flag {
-        font-size: 1.6rem;
+        font-size: 2.2rem;
         display: block;
-        margin-bottom: 4px;
+        line-height: 1;
+        margin-bottom: 8px;
+    }
+    .passport-cell .times {
+        display: block;
+        color: #6F786C;
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-top: 2px;
+    }
+
+    /* Ingredient list with amounts */
+    .ing-list {
+        margin: 4px 0 16px 0;
+    }
+    .ing-line {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #EEF0EA;
+    }
+    .ing-line .amount {
+        color: #6F786C;
+    }
+    .ing-line.have {
+        color: #315B45;
+        font-weight: 600;
+    }
+
+    /* Numbered cooking steps */
+    .step {
+        display: flex;
+        gap: 14px;
+        margin-bottom: 14px;
+        line-height: 1.55;
+    }
+    .step-number {
+        flex-shrink: 0;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #315B45;
+        color: white;
+        font-weight: 700;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Message after cooking */
+    .cooked-box {
+        background: white;
+        border: 1px solid #C9DAC6;
+        border-left: 5px solid #315B45;
+        border-radius: 14px;
+        padding: 14px 18px;
+        margin: 8px 0;
+    }
+    .cooked-title {
+        font-weight: 800;
+        font-size: 1.05rem;
+        color: #315B45;
+        margin-bottom: 6px;
+    }
+    .cooked-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 0;
+        border-top: 1px solid #EEF0EA;
+    }
+    .cooked-row span {
+        color: #6F786C;
+    }
+
+    /* Recently cooked cards */
+    .meal-card {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        background: white;
+        border: 1px solid #E6E8E1;
+        border-radius: 16px;
+        padding: 10px;
+        margin-bottom: 10px;
+    }
+    .meal-card img {
+        width: 72px;
+        height: 72px;
+        border-radius: 12px;
+        object-fit: cover;
+    }
+    .meal-name {
+        font-weight: 700;
+        line-height: 1.3;
+    }
+    .meal-meta {
+        color: #6F786C;
+        font-size: 0.85rem;
+        margin-top: 2px;
+    }
+    .chip {
+        display: inline-block;
+        background: #E8EFE7;
+        color: #315B45;
+        border-radius: 999px;
+        padding: 2px 10px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-top: 6px;
     }
 
     /* Buttons */
@@ -426,6 +536,7 @@ def record_meal(recipe, rescued_set):
         "recipe": recipe["name"],
         "area": recipe["area"],
         "rescued": sorted(rescued_set),
+        "thumb": recipe.get("thumb", ""),
     })
 
     for ing_name in rescued_set:
@@ -435,6 +546,47 @@ def record_meal(recipe, rescued_set):
     data["history"] = history
     save_fridge(fridge)
     return is_new_stamp
+
+
+def show_ingredients_and_steps(recipe):
+    """Show the ingredient list with amounts and the numbered steps."""
+    fridge_names = st.session_state.fridge.get_names()
+    measures = recipe.get("measures", {})
+
+    st.markdown('<div class="sub-title">Ingredients</div>', unsafe_allow_html=True)
+    lines_html = ""
+    # dict.fromkeys() removes duplicates but keeps the order
+    for name in dict.fromkeys(recipe["ingredients"]):
+        # Ingredients you already have are shown in green with a check mark
+        css_class = "ing-line have" if name in fridge_names else "ing-line"
+        check = "✓ " if name in fridge_names else ""
+        lines_html += (
+            f'<div class="{css_class}"><span>{check}{name.capitalize()}</span>'
+            f'<span class="amount">{measures.get(name, "")}</span></div>'
+        )
+    st.markdown(f'<div class="ing-list">{lines_html}</div>', unsafe_allow_html=True)
+
+    st.markdown('<div class="sub-title">Steps</div>', unsafe_allow_html=True)
+    steps = recipe.get("steps") or [recipe.get("instructions", "No instructions available.")]
+    steps_html = ""
+    for number, step in enumerate(steps, start=1):
+        steps_html += (
+            f'<div class="step"><span class="step-number">{number}</span>'
+            f'<span>{step}</span></div>'
+        )
+    st.markdown(steps_html, unsafe_allow_html=True)
+
+
+def cooked_message_html(rescued_set, is_new, area):
+    """Build the little summary box that appears after cooking."""
+    rows = ""
+    if rescued_set:
+        used = ", ".join(name.capitalize() for name in sorted(rescued_set))
+        rows += f'<div class="cooked-row"><span>Removed from your fridge</span><b>{used}</b></div>'
+    if is_new:
+        rows += (f'<div class="cooked-row"><span>New passport stamp</span>'
+                 f'<b>{flag_for(area)} {area}</b></div>')
+    return f'<div class="cooked-box"><div class="cooked-title">✓ Meal saved</div>{rows}</div>'
 
 
 def show_recipe_card(recipe, rescued_set, missing_set, total_count):
@@ -470,20 +622,17 @@ def show_recipe_card(recipe, rescued_set, missing_set, total_count):
             unsafe_allow_html=True,
         )
 
-    with st.expander("Instructions"):
-        st.write(recipe.get("instructions", "No instructions available."))
+    with st.expander("Ingredients and steps"):
+        show_ingredients_and_steps(recipe)
 
     col_btn1, col_btn2 = st.columns(2)
     with col_btn1:
         if st.button("I cooked this!", type="primary", width="stretch"):
-            is_new = record_meal(recipe, rescued_set)
-            message = "Meal saved."
-            if rescued_set:
-                used = ", ".join(sorted(rescued_set))
-                message += f" Removed from your fridge: {used}."
-            if is_new:
-                message += f" New passport stamp: {flag} {area}"
-            st.success(message)
+            st.session_state.cooked_message = cooked_message_html(
+                rescued_set, is_new=record_meal(recipe, rescued_set), area=area
+            )
+    if "cooked_message" in st.session_state:
+        st.markdown(st.session_state.pop("cooked_message"), unsafe_allow_html=True)
     with col_btn2:
         if total_count > 1:
             if st.button("Show another", width="stretch"):
@@ -653,14 +802,19 @@ def show_progress_tab():
 
     # Culinary passport: only the stamps you collected
     st.markdown('<div class="sub-title">Culinary passport</div>', unsafe_allow_html=True)
-    st.caption(f"{len(passport)} of {len(all_areas)} countries")
+    st.progress(len(passport) / max(len(all_areas), 1),
+                text=f"{len(passport)} of {len(all_areas)} countries")
 
     if passport:
         cells_html = ""
         for area in passport:
+            # How many meals from this country did we cook?
+            times = sum(1 for meal in history if meal.get("area") == area)
+            label = "1 meal" if times == 1 else f"{times} meals"
             cells_html += (
                 f'<div class="passport-cell">'
-                f'<span class="flag">{flag_for(area)}</span>{area}</div>'
+                f'<span class="flag">{flag_for(area)}</span>{area}'
+                f'<span class="times">{label}</span></div>'
             )
         st.markdown(f'<div class="passport-grid">{cells_html}</div>', unsafe_allow_html=True)
     else:
@@ -671,13 +825,27 @@ def show_progress_tab():
     if not history:
         st.caption("Your first cooked meal will appear here.")
     else:
-        recent_meals = list(reversed(history[-5:]))
-        for meal in recent_meals:
+        # Older entries have no picture saved, so we look it up by name
+        try:
+            pictures = {r["name"]: r["thumb"] for r in cached_all_recipes()}
+        except Exception:
+            pictures = {}
+
+        for meal in reversed(history[-5:]):
+            name = meal.get("recipe", "Meal")
             area = meal.get("area", "Unknown")
-            rescued_list = meal.get("rescued", [])
-            st.markdown(f"**{meal.get('recipe', 'Meal')}**  \n{flag_for(area)} {area}")
-            if rescued_list:
-                st.caption(f"Used up: {', '.join(rescued_list)}")
+            thumb = meal.get("thumb") or pictures.get(name, "")
+            image_html = f'<img src="{thumb}">' if thumb else ""
+            chip_html = ""
+            if meal.get("rescued"):
+                chip_html = f'<span class="chip">Used up: {", ".join(meal["rescued"])}</span>'
+            st.markdown(
+                f'<div class="meal-card">{image_html}<div>'
+                f'<div class="meal-name">{name}</div>'
+                f'<div class="meal-meta">{flag_for(area)} {area}</div>'
+                f'{chip_html}</div></div>',
+                unsafe_allow_html=True,
+            )
 
 
 # ── Main layout ─────────────────────────────────────────────────────────

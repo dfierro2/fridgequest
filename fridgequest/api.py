@@ -8,6 +8,7 @@ here — that keeps the module easy to test with mocked responses.
 API docs: https://www.themealdb.com/api.php
 """
 
+import re
 import socket
 import string
 
@@ -42,6 +43,42 @@ def extract_ingredients(meal: dict) -> list[str]:
     return ingredients
 
 
+def extract_measures(meal: dict) -> dict[str, str]:
+    """Return how much of each ingredient the recipe needs.
+
+    Example: {"rice": "1 cup", "milk": "4 cups"}
+    The API stores them in pairs: strIngredient1 + strMeasure1, and so on.
+    """
+    measures: dict[str, str] = {}
+    for i in range(1, 21):
+        name = (meal.get(f"strIngredient{i}") or "").strip().lower()
+        amount = (meal.get(f"strMeasure{i}") or "").strip()
+        if name:
+            measures[name] = amount
+    return measures
+
+
+def split_steps(instructions: str) -> list[str]:
+    """Split the long instruction text into separate steps.
+
+    The text uses line breaks between steps.  Some recipes also have
+    lines that only say "1", "2" or "STEP 3"; we skip those, because we
+    number the steps ourselves.
+    """
+    steps: list[str] = []
+    for line in (instructions or "").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        # Skip lines like "1", "2.", "Step 3" or "STEP 4:"
+        if re.fullmatch(r"(step\s*)?\d+[.:)]?", line, flags=re.IGNORECASE):
+            continue
+        # Remove a number at the start, e.g. "1. Boil water" -> "Boil water"
+        line = re.sub(r"^(step\s*)?\d+[.:)]\s*", "", line, flags=re.IGNORECASE)
+        steps.append(line)
+    return steps
+
+
 def simplify_meal(meal: dict) -> dict:
     """Convert a raw MealDB meal dict into the simplified format used internally."""
     return {
@@ -51,7 +88,9 @@ def simplify_meal(meal: dict) -> dict:
         # is often empty (None).  So we use the country first.
         "area": meal.get("strCountry") or meal.get("strArea") or "Unknown",
         "ingredients": extract_ingredients(meal),
+        "measures": extract_measures(meal),
         "instructions": meal.get("strInstructions", ""),
+        "steps": split_steps(meal.get("strInstructions", "")),
         "thumb": meal.get("strMealThumb", ""),
     }
 

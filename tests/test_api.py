@@ -2,7 +2,7 @@
 # Tests for the functions that clean API data (no internet needed).
 
 import unittest
-from fridgequest.api import extract_ingredients, simplify_meal
+from fridgequest.api import extract_ingredients, extract_measures, simplify_meal, split_steps
 
 # A small fake recipe that looks like the real API data
 FAKE_MEAL = {
@@ -15,6 +15,8 @@ FAKE_MEAL = {
     "strIngredient2": " Cream ",
     "strIngredient3": "",
     "strIngredient4": None,
+    "strMeasure1": "200g",
+    "strMeasure2": " 1 cup ",
 }
 
 
@@ -38,6 +40,23 @@ class TestApiHelpers(unittest.TestCase):
         # Neither field filled -> "Unknown" instead of None
         meal = simplify_meal({**FAKE_MEAL, "strArea": None})
         self.assertEqual(meal["area"], "Unknown")
+
+
+    def test_extract_measures(self):
+        # Each ingredient gets its amount, cleaned of spaces
+        self.assertEqual(extract_measures(FAKE_MEAL), {"spinach": "200g", "cream": "1 cup"})
+
+    def test_split_steps_by_line(self):
+        text = "Boil water.\r\n\r\nAdd pasta.\r\nServe."
+        self.assertEqual(split_steps(text), ["Boil water.", "Add pasta.", "Serve."])
+
+    def test_split_steps_removes_step_numbers(self):
+        # Lines like "1" or "STEP 2" are dropped, "3. " at the start is removed
+        text = "1\r\nBoil water.\r\nSTEP 2\r\nAdd pasta.\r\n3. Serve."
+        self.assertEqual(split_steps(text), ["Boil water.", "Add pasta.", "Serve."])
+
+    def test_split_steps_empty(self):
+        self.assertEqual(split_steps(None), [])
 
 
 if __name__ == "__main__":
