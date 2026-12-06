@@ -1,47 +1,27 @@
 """
-Persistence layer for FridgeQuest.
-
-All game state lives in a single JSON file.  This module handles
-loading, saving, and providing sensible defaults when no file exists yet.
+Load and save all game data in one JSON file (data/fridgequest.json).
 """
 
 import json
-from pathlib import Path
+import os
 
-# Default path: <project_root>/data/fridgequest.json
-DEFAULT_DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "fridgequest.json"
-
-# Template for a brand-new save — every key the game expects is present.
-EMPTY_DATA: dict = {
-    "fridge": [],
-    "passport": [],
-    "history": [],
-}
+# The data folder is next to the fridgequest folder
+PROJECT_FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_DATA_PATH = os.path.join(PROJECT_FOLDER, "data", "fridgequest.json")
 
 
-def load_data(path: Path | str | None = None) -> dict:
-    """Load game state from *path* (or the default location).
+def load_data(path=DEFAULT_DATA_PATH):
+    """Load the saved data. If there is no file yet, start with empty data."""
+    if not os.path.exists(path):
+        return {"fridge": [], "passport": [], "history": []}
 
-    Returns EMPTY_DATA when the file doesn't exist yet, so callers
-    never need to handle the first-run case themselves.
-    """
-    path = Path(path) if path else DEFAULT_DATA_PATH
-
-    if not path.exists():
-        return dict(EMPTY_DATA)          # fresh copy, not a reference
-
-    with open(path, "r", encoding="utf-8") as fh:
-        return json.load(fh)
+    with open(path, "r", encoding="utf-8") as file:
+        return json.load(file)
 
 
-def save_data(data: dict, path: Path | str | None = None) -> None:
-    """Write game state to *path* (or the default location).
+def save_data(data, path=DEFAULT_DATA_PATH):
+    """Save the data as JSON. The folder is created if it does not exist."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
 
-    Parent directories are created automatically so the very first save
-    works even if the ``data/`` folder hasn't been created manually.
-    """
-    path = Path(path) if path else DEFAULT_DATA_PATH
-    path.parent.mkdir(parents=True, exist_ok=True)
-
-    with open(path, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=4, ensure_ascii=False)
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump(data, file, indent=4, ensure_ascii=False)

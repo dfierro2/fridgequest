@@ -1,6 +1,4 @@
-"""
-Unit tests for fridgequest.qr_export (shopping list text and QR image).
-"""
+# Tests for the shopping list, the link and the QR picture
 
 import os
 import tempfile
@@ -59,6 +57,7 @@ class TestShoppingListLink(unittest.TestCase):
         """Spaces in ingredient names must be encoded for the link."""
         link = shopping_list_link(["soy sauce"], base_url="http://x")
         self.assertIn("soy%20sauce", link)
+
 
 if __name__ == "__main__":
     unittest.main()

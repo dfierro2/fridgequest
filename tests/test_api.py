@@ -1,5 +1,4 @@
-# test_api.py
-# Tests for the functions that clean API data (no internet needed).
+# Tests for the functions that clean the API data (no internet needed)
 
 import unittest
 from fridgequest.api import extract_ingredients, extract_measures, simplify_meal, split_steps
@@ -33,14 +32,16 @@ class TestApiHelpers(unittest.TestCase):
 
     def test_simplify_meal_prefers_country(self):
         # Newer API data: strArea is None, the country is in strCountry
-        meal = simplify_meal({**FAKE_MEAL, "strArea": None, "strCountry": "Colombia"})
-        self.assertEqual(meal["area"], "Colombia")
+        meal = dict(FAKE_MEAL)
+        meal["strArea"] = None
+        meal["strCountry"] = "Colombia"
+        self.assertEqual(simplify_meal(meal)["area"], "Colombia")
 
     def test_simplify_meal_unknown_area(self):
         # Neither field filled -> "Unknown" instead of None
-        meal = simplify_meal({**FAKE_MEAL, "strArea": None})
-        self.assertEqual(meal["area"], "Unknown")
-
+        meal = dict(FAKE_MEAL)
+        meal["strArea"] = None
+        self.assertEqual(simplify_meal(meal)["area"], "Unknown")
 
     def test_extract_measures(self):
         # Each ingredient gets its amount, cleaned of spaces

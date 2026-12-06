@@ -1,9 +1,9 @@
 """
-FridgeQuest: Streamlit web app.
+FridgeQuest web app. Start with: streamlit run app.py
 
-Streamlit re-runs this entire script from top to bottom on every user
-interaction.  We store all data in st.session_state and cache API calls
-with @st.cache_data to avoid reloading on every click.
+Streamlit runs this whole file again after every click. That is why we
+keep our data in st.session_state and use @st.cache_data, so the
+recipes are only downloaded once.
 """
 
 import random
@@ -17,7 +17,6 @@ from fridgequest.api import (
     get_all_recipes,
 )
 from fridgequest.logic import (
-    compute_rescue,
     rank_recipes,
     rescue_suggestions,
     favorite_country,
@@ -32,7 +31,7 @@ from fridgequest.qr_export import create_shopping_qr, shopping_list_text, get_ap
 st.set_page_config(page_title="FridgeQuest", page_icon="🧊", layout="centered")
 
 
-# ── Shopping list page (opened from the QR code on the phone) ───────────
+# Shopping list page (opened from the QR code on the phone)
 
 def show_shopping_page(items):
     """Show only the shopping list with a copy button (st.code has one built in)."""
@@ -62,7 +61,7 @@ if "list" in st.query_params:
     show_shopping_page(items)
     st.stop()
 
-# ── Custom CSS ──────────────────────────────────────────────────────────
+# Custom CSS
 
 st.markdown("""
 <style>
@@ -401,7 +400,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# ── Session state initialisation ────────────────────────────────────────
+# Session state initialisation
 
 if "data" not in st.session_state:
     st.session_state.data = load_data()
@@ -415,11 +414,9 @@ if "recipe_index" not in st.session_state:
     st.session_state.recipe_index = 0
 
 
-# ── Constants ───────────────────────────────────────────────────────────
+# Constants
 
-STATUS_ICONS = {"fresh": "🟢", "soon": "🟡", "urgent": "🔴"}
 STATUS_LABELS = {"urgent": "Use now", "soon": "Use soon", "fresh": "Fresh"}
-STATUS_DOTS = {"urgent": "🔴", "soon": "🟡", "fresh": "🟢"}
 
 # Flags for every country that has recipes in TheMealDB
 COUNTRY_FLAGS = {
@@ -458,7 +455,7 @@ def save_fridge(fridge):
     save_data(data)
 
 
-# ── Cached API wrappers ─────────────────────────────────────────────────
+# Cached API wrappers
 
 @st.cache_data(show_spinner="Loading ingredients…")
 def cached_ingredient_names():
@@ -470,7 +467,7 @@ def cached_all_recipes():
     return get_all_recipes()
 
 
-# ── Tab 1: Fridge ───────────────────────────────────────────────────────
+# Tab 1: Fridge
 
 def show_fridge_tab():
     fridge = st.session_state.fridge
@@ -494,7 +491,7 @@ def show_fridge_tab():
         with col_status:
             chosen_status = st.selectbox("Status", list(VALID_STATUSES),
                                          key="add_ingredient_status",
-                                         format_func=lambda s: STATUS_LABELS[s])
+                                         format_func=STATUS_LABELS.get)
         with col_btn:
             if st.button("Add", width="stretch", type="primary"):
                 if chosen_name is None:
@@ -537,7 +534,7 @@ def show_fridge_tab():
                     new_status = st.segmented_control(
                         "status", list(VALID_STATUSES)[::-1], default=ing.status,
                         key=f"status_{ing.name}", label_visibility="collapsed",
-                        format_func=lambda s: STATUS_LABELS[s],
+                        format_func=STATUS_LABELS.get,
                     )
                     # None means the user clicked the active button again
                     if new_status and new_status != ing.status:
@@ -552,7 +549,7 @@ def show_fridge_tab():
                         st.rerun()
 
 
-# ── Tab 2: Cook ─────────────────────────────────────────────────────────
+# Tab 2: Cook
 
 def record_meal(recipe, rescued_set):
     data = st.session_state.data
@@ -586,8 +583,12 @@ def show_ingredients_and_steps(recipe):
 
     st.markdown('<div class="sub-title">Ingredients</div>', unsafe_allow_html=True)
     lines_html = ""
-    # dict.fromkeys() removes duplicates but keeps the order
-    for name in dict.fromkeys(recipe["ingredients"]):
+    shown = []
+    for name in recipe["ingredients"]:
+        # Some recipes list an ingredient twice, we show it only once
+        if name in shown:
+            continue
+        shown.append(name)
         # Ingredients you already have are shown in green with a check mark
         css_class = "ing-line have" if name in fridge_names else "ing-line"
         check = "✓ " if name in fridge_names else ""
@@ -630,7 +631,7 @@ def cooked_message_html(rescued_set, is_new, area):
     """Build the little summary box that appears after cooking."""
     rows = ""
     if rescued_set:
-        used = ", ".join(name.capitalize() for name in sorted(rescued_set))
+        used = ", ".join([name.capitalize() for name in sorted(rescued_set)])
         rows += f'<div class="cooked-row"><span>Removed from your fridge</span><b>{used}</b></div>'
     if is_new:
         rows += (f'<div class="cooked-row"><span>New passport stamp</span>'
@@ -694,19 +695,31 @@ def show_recipe_card(recipe, rescued_set, available_set, missing_set, total_coun
 
     col_btn1, col_btn2 = st.columns(2)
     with col_btn1:
-        if st.button("I cooked this!", type="primary", width="stretch"):
-            st.session_state.cooked_message = cooked_message_html(
-                rescued_set, is_new=record_meal(recipe, rescued_set), area=area
-            )
-    if "cooked_message" in st.session_state:
-        st.markdown(st.session_state.pop("cooked_message"), unsafe_allow_html=True)
+        cooked = st.button("I cooked this!", type="primary", width="stretch")
     with col_btn2:
         if total_count > 1:
             if st.button("Show another", width="stretch"):
-                st.session_state.recipe_index = (
-                    st.session_state.recipe_index + 1
-                ) % total_count
+                st.session_state.recipe_index += 1
                 st.rerun()
+
+    # The message is shown below the buttons, over the full width
+    if cooked:
+        is_new = record_meal(recipe, rescued_set)
+        st.markdown(cooked_message_html(rescued_set, is_new, area), unsafe_allow_html=True)
+
+
+def reset_recipe_index():
+    """Start again with the first recipe (e.g. when another country is chosen)."""
+    st.session_state.recipe_index = 0
+
+
+def surprise_me(countries, labels, passport):
+    """Choose a random country you haven't cooked yet (or any, if all are done)."""
+    country = pick_next_destination(countries, passport)
+    if country is None:
+        country = random.choice(countries)
+    st.session_state.explore_country = labels[countries.index(country)]
+    reset_recipe_index()
 
 
 def show_cook_tab():
@@ -762,21 +775,16 @@ def show_cook_tab():
                 label += "  ✓"
             labels.append(label)
 
-        def surprise_me():
-            # Pick a random country you haven't cooked yet (or any, if all done)
-            new_country = pick_next_destination(countries, passport) or random.choice(countries)
-            st.session_state.explore_country = labels[countries.index(new_country)]
-            st.session_state.recipe_index = 0
-
         col_search, col_random = st.columns([3, 1], vertical_alignment="bottom")
         with col_search:
             chosen_label = st.selectbox(
                 "Which country do you feel like?", labels, index=None,
                 placeholder="Type a country, e.g. Italy", key="explore_country",
-                on_change=lambda: st.session_state.update(recipe_index=0),
+                on_change=reset_recipe_index,
             )
         with col_random:
-            st.button("Surprise me", width="stretch", on_click=surprise_me)
+            st.button("Surprise me", width="stretch", on_click=surprise_me,
+                      args=(countries, labels, passport))
 
         if chosen_label is None:
             st.caption(f"{len(countries)} countries to choose from. ✓ means you already cooked from there.")
@@ -795,7 +803,7 @@ def show_cook_tab():
     show_recipe_card(recipe, rescued_set, available_set, missing_set, len(ranked))
 
 
-# ── Tab 3: Progress ────────────────────────────────────────────────────
+# Tab 3: Progress
 
 def show_progress_tab():
     data = st.session_state.data
@@ -906,7 +914,7 @@ def show_progress_tab():
             )
 
 
-# ── Main layout ─────────────────────────────────────────────────────────
+# Main layout
 
 st.markdown('<div class="main-header">FridgeQuest</div>', unsafe_allow_html=True)
 st.markdown(

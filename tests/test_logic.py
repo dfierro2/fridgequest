@@ -1,9 +1,4 @@
-"""
-Unit tests for fridgequest.logic (pure game logic).
-
-These tests never touch the network or the filesystem — logic.py is
-designed to be fully deterministic and side-effect free.
-"""
+# Tests for the logic: rescue, passport and statistics
 
 import unittest
 

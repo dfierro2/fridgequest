@@ -67,6 +67,7 @@ fridgequest/
 ├── data/
 │   └── fridgequest.json   # Saved user data
 ├── tests/
+│   ├── test_api.py
 │   ├── test_models.py
 │   ├── test_logic.py
 │   └── test_qr_export.py
