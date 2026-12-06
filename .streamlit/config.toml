@@ -7,6 +7,9 @@ headless = true
 [theme]
 primaryColor = "#315B45"
 backgroundColor = "#FAFAF8"
-secondaryBackgroundColor = "#E8EFE7"
-textColor = "#2B3A30"
-font = "sans serif"
+secondaryBackgroundColor = "#EEF1EC"
+textColor = "#22302A"
+# Google font for all text (name:link)
+font = "Plus Jakarta Sans:https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+headingFont = "Plus Jakarta Sans:https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+baseRadius = "12px"

@@ -1,5 +1,5 @@
 """
-FridgeQuest — Streamlit web app.
+FridgeQuest: Streamlit web app.
 
 Streamlit re-runs this entire script from top to bottom on every user
 interaction.  We store all data in st.session_state and cache API calls
@@ -63,215 +63,190 @@ if "list" in st.query_params:
 
 st.markdown("""
 <style>
-    /* Header area */
+    /* App title */
     .main-header {
         color: #315B45;
-        font-size: 1.8rem;
-        font-weight: 700;
+        font-size: 2.2rem;
+        font-weight: 800;
+        letter-spacing: -1px;
         margin-bottom: 0;
-        letter-spacing: -0.5px;
     }
     .main-subtitle {
-        color: #858C82;
-        font-size: 0.95rem;
-        margin-top: -4px;
-        margin-bottom: 12px;
+        color: #6F786C;
+        font-size: 1rem;
+        margin-bottom: 20px;
     }
-    .green-divider {
-        height: 2px;
-        background: linear-gradient(90deg, #315B45 0%, #E8EFE7 100%);
+
+    /* Tabs: one big rounded bar, the active tab is filled green */
+    .stTabs [role="tablist"] {
+        display: flex;
+        gap: 4px;
+        background: #EEF1EC;
+        border-radius: 14px;
+        padding: 5px;
         border: none;
-        margin: 8px 0 20px 0;
-        border-radius: 1px;
     }
-
-    /* Section headers */
-    .section-title {
-        color: #315B45;
-        font-size: 1.35rem;
+    .stTabs [role="tab"] {
+        flex: 1;
+        justify-content: center;
+        border-radius: 10px;
+        padding: 10px 0;
+        color: #5A6658;
+        border: none;
+    }
+    .stTabs [role="tab"] p {
+        font-size: 1rem;
         font-weight: 600;
-        margin-top: 16px;
-        margin-bottom: 2px;
     }
-    .section-desc {
-        color: #858C82;
-        font-size: 0.9rem;
-        margin-bottom: 16px;
+    .stTabs [role="tab"][aria-selected="true"] {
+        background: #315B45;
+        color: white;
+    }
+    .stTabs [role="tab"][aria-selected="true"] p {
+        color: white;
+    }
+    /* Hide Streamlit's thin underline below the tabs */
+    .stTabs [role="tablist"]::after,
+    .stTabs .react-aria-SelectionIndicator {
+        display: none;
     }
 
-    /* Status group headers */
+    /* Section titles */
+    .section-title {
+        color: #22302A;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+        margin: 18px 0 12px 0;
+    }
+    .sub-title {
+        color: #22302A;
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin: 24px 0 8px 0;
+    }
+
+    /* Fridge: status groups */
     .status-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 8px 0 4px 0;
-        border-bottom: 1px solid #E8E9E3;
-        margin-bottom: 4px;
+        padding: 10px 0 6px 0;
+        border-bottom: 1px solid #E6E8E1;
+        margin: 8px 0 6px 0;
     }
     .status-label {
-        font-weight: 600;
+        font-weight: 700;
         font-size: 0.95rem;
     }
     .status-count {
-        color: #858C82;
+        color: #6F786C;
         font-size: 0.85rem;
     }
 
-    /* Ingredient rows */
-    .ing-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 10px 14px;
-        background: white;
-        border: 1px solid #E8E9E3;
-        border-radius: 10px;
-        margin-bottom: 6px;
-    }
-    .ing-name {
-        font-weight: 500;
-        font-size: 0.95rem;
-        color: #2B3A30;
+    /* Rounded pictures, like in food apps */
+    [data-testid="stImage"] img {
+        border-radius: 18px;
     }
 
-    /* Metric cards */
+    /* Recipe card */
+    .recipe-title {
+        font-size: 1.7rem;
+        font-weight: 800;
+        line-height: 1.2;
+        letter-spacing: -0.5px;
+        color: #22302A;
+        margin: 14px 0 4px 0;
+    }
+    .recipe-area {
+        font-size: 1rem;
+        color: #6F786C;
+        margin-bottom: 14px;
+    }
+    .info-box {
+        border-radius: 12px;
+        padding: 12px 16px;
+        font-size: 0.95rem;
+        margin-bottom: 8px;
+    }
+    .info-box b {
+        display: block;
+        font-size: 0.8rem;
+        margin-bottom: 2px;
+    }
+    .info-uses {
+        background: #E8EFE7;
+        color: #2B4A39;
+    }
+    .info-needs {
+        background: #FBEFE3;
+        color: #8A4B22;
+    }
+
+    /* Progress: number cards */
     .metric-card {
         background: white;
-        border: 1px solid #E8E9E3;
-        border-radius: 10px;
+        border: 1px solid #E6E8E1;
+        border-radius: 16px;
         padding: 18px 16px;
-        text-align: left;
     }
     .metric-value {
-        font-size: 1.8rem;
-        font-weight: 700;
+        font-size: 2rem;
+        font-weight: 800;
         color: #315B45;
-        margin-bottom: 2px;
     }
     .metric-label {
         font-size: 0.85rem;
-        color: #858C82;
+        color: #6F786C;
     }
 
-    /* Highlights card */
+    /* Progress: highlights */
     .highlight-card {
         background: white;
-        border: 1px solid #E8E9E3;
-        border-radius: 10px;
-        padding: 16px 20px;
-        margin-bottom: 16px;
+        border: 1px solid #E6E8E1;
+        border-radius: 16px;
+        padding: 6px 20px;
     }
     .highlight-row {
         display: flex;
         justify-content: space-between;
-        align-items: center;
-        padding: 10px 0;
+        padding: 12px 0;
     }
     .highlight-row + .highlight-row {
-        border-top: 1px solid #E8E9E3;
+        border-top: 1px solid #E6E8E1;
     }
     .highlight-label {
-        color: #858C82;
-        font-size: 0.9rem;
+        color: #6F786C;
     }
     .highlight-value {
-        font-weight: 600;
-        font-size: 0.95rem;
+        font-weight: 700;
     }
 
-    /* Passport grid */
+    /* Progress: passport stamps */
     .passport-grid {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         gap: 8px;
-        margin-top: 8px;
     }
     .passport-cell {
-        background: white;
-        border: 1px solid #E8E9E3;
-        border-radius: 10px;
+        background: #E8EFE7;
+        border-radius: 14px;
         padding: 14px 8px;
         text-align: center;
         font-size: 0.85rem;
+        font-weight: 600;
     }
     .passport-cell .flag {
-        font-size: 1.1rem;
+        font-size: 1.6rem;
         display: block;
         margin-bottom: 4px;
     }
-    .passport-visited {
-        background: #E8EFE7;
-        border-color: #C5D6C3;
-    }
 
-    /* Recipe card */
-    .recipe-label {
-        font-size: 0.75rem;
-        color: #858C82;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-        margin-bottom: 4px;
-    }
-    .recipe-title {
-        font-size: 1.3rem;
-        font-weight: 700;
-        color: #2B3A30;
-        margin-bottom: 2px;
-    }
-    .recipe-area {
-        font-size: 0.95rem;
-        color: #858C82;
-        margin-bottom: 12px;
-    }
-
-    /* Saves / Missing badges */
-    .badge-saves {
-        background: #E8EFE7;
-        color: #315B45;
-        padding: 8px 14px;
-        border-radius: 8px;
-        font-size: 0.9rem;
-        margin-bottom: 6px;
-    }
-    .badge-missing {
-        background: #FFF3E0;
-        color: #A0522D;
-        padding: 8px 14px;
-        border-radius: 8px;
-        font-size: 0.9rem;
-        margin-bottom: 6px;
-    }
-
-    /* Footer */
-    .app-footer {
-        text-align: center;
-        color: #858C82;
-        font-size: 0.8rem;
-        padding: 24px 0 8px 0;
-        border-top: 1px solid #E8E9E3;
-        margin-top: 32px;
-    }
-
-    /* Smaller button text */
+    /* Buttons */
     div.stButton > button {
-        border-radius: 8px;
-    }
-
-    /* Tab styling */
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 0;
-        background: #F0F1ED;
-        border-radius: 10px;
-        padding: 4px;
-    }
-    .stTabs [data-baseweb="tab"] {
-        border-radius: 8px;
-        padding: 8px 24px;
-        font-weight: 500;
-    }
-    .stTabs [aria-selected="true"] {
-        background: white;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        border-radius: 12px;
+        font-weight: 600;
+        padding: 10px 16px;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -371,8 +346,6 @@ def show_fridge_tab():
     fridge = st.session_state.fridge
 
     st.markdown('<div class="section-title">My fridge</div>', unsafe_allow_html=True)
-    st.markdown('<div class="section-desc">Keep track of your ingredients.</div>',
-                unsafe_allow_html=True)
 
     try:
         ingredient_options = cached_ingredient_names()
@@ -472,28 +445,28 @@ def show_recipe_card(recipe, rescued_set, missing_set, total_count):
         st.image(recipe["thumb"], width="stretch")
 
     st.markdown(
-        f'<div class="recipe-label">BASED ON YOUR FRIDGE</div>'
         f'<div class="recipe-title">{recipe["name"]}</div>'
-        f'<div class="recipe-area">{flag} {area} cuisine</div>',
+        f'<div class="recipe-area">{flag} {area}</div>',
         unsafe_allow_html=True,
     )
 
     if rescued_set:
-        saved_text = ", ".join(sorted(rescued_set))
         st.markdown(
-            f'<div class="badge-saves">♻️ <strong>Saves:</strong> {saved_text}</div>',
+            f'<div class="info-box info-uses"><b>Uses up from your fridge</b>'
+            f'{", ".join(sorted(rescued_set))}</div>',
             unsafe_allow_html=True,
         )
 
     if missing_set:
-        missing_text = ", ".join(sorted(missing_set))
         st.markdown(
-            f'<div class="badge-missing">🛒 <strong>Missing:</strong> {missing_text}</div>',
+            f'<div class="info-box info-needs"><b>You still need</b>'
+            f'{", ".join(sorted(missing_set))}</div>',
             unsafe_allow_html=True,
         )
-    elif rescued_set:
+    else:
         st.markdown(
-            '<div class="badge-saves">🛒 You have all ingredients!</div>',
+            '<div class="info-box info-uses"><b>Good news</b>'
+            'You have everything you need.</div>',
             unsafe_allow_html=True,
         )
 
@@ -504,11 +477,13 @@ def show_recipe_card(recipe, rescued_set, missing_set, total_count):
     with col_btn1:
         if st.button("I cooked this!", type="primary", width="stretch"):
             is_new = record_meal(recipe, rescued_set)
+            message = "Meal saved."
+            if rescued_set:
+                used = ", ".join(sorted(rescued_set))
+                message += f" Removed from your fridge: {used}."
             if is_new:
-                st.balloons()
-                st.success(f"New stamp: {flag} {area}!")
-            else:
-                st.success(f"Meal saved! ({flag} {area} already in passport)")
+                message += f" New passport stamp: {flag} {area}"
+            st.success(message)
     with col_btn2:
         if total_count > 1:
             if st.button("Show another", width="stretch"):
@@ -529,8 +504,6 @@ def show_cook_tab():
 
     st.markdown('<div class="section-title">What shall we cook?</div>',
                 unsafe_allow_html=True)
-    st.markdown('<div class="section-desc">Discover something delicious.</div>',
-                unsafe_allow_html=True)
 
     mode = st.radio("mode", ["Rescue", "Explore"], horizontal=True,
                     label_visibility="collapsed")
@@ -543,9 +516,9 @@ def show_cook_tab():
             st.info("Add ingredients to your fridge first to get recipe suggestions.")
             return
 
-        st.markdown(
-            f"Searching recipes for **{target.name}** "
-            f"({STATUS_ICONS[target.status]} {target.status})"
+        st.caption(
+            f"Recipes that use up your {STATUS_ICONS[target.status]} "
+            f"**{target.name}** first"
         )
         try:
             summaries = cached_search_by_ingredient(target.name)
@@ -631,10 +604,6 @@ def show_progress_tab():
         all_areas = sorted(COUNTRY_FLAGS.keys())
 
     st.markdown('<div class="section-title">My progress</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="section-desc">Your journey towards less food waste.</div>',
-        unsafe_allow_html=True,
-    )
 
     # Metric cards
     col1, col2, col3 = st.columns(3)
@@ -660,16 +629,14 @@ def show_progress_tab():
             unsafe_allow_html=True,
         )
 
-    st.markdown("")
-
     # Highlights
     fav_area = get_favorite_area(history)
     top_rescued = stats["top_rescued"]
 
-    fav_display = f"{flag_for(fav_area)} {fav_area}" if fav_area else "—"
-    top_display = f"🥕 {top_rescued.capitalize()}" if top_rescued else "—"
+    fav_display = f"{flag_for(fav_area)} {fav_area}" if fav_area else "Nothing yet"
+    top_display = top_rescued.capitalize() if top_rescued else "Nothing yet"
 
-    st.markdown("**Highlights**")
+    st.markdown('<div class="sub-title">Highlights</div>', unsafe_allow_html=True)
     st.markdown(
         f'<div class="highlight-card">'
         f'<div class="highlight-row">'
@@ -684,37 +651,23 @@ def show_progress_tab():
         unsafe_allow_html=True,
     )
 
-    # Culinary passport
-    st.markdown("**Culinary passport**")
-    st.markdown(
-        '<div class="section-desc">Discover cuisines from around the world.</div>',
-        unsafe_allow_html=True,
-    )
+    # Culinary passport: only the stamps you collected
+    st.markdown('<div class="sub-title">Culinary passport</div>', unsafe_allow_html=True)
+    st.caption(f"{len(passport)} of {len(all_areas)} countries")
 
-    sorted_areas = sorted(all_areas)
-
-    cells_html = ""
-    for area in sorted_areas:
-        if area in passport:
-            cells_html += (
-                f'<div class="passport-cell passport-visited">'
-                f'<span class="flag">{flag_for(area)}</span>{area}</div>'
-            )
-        else:
+    if passport:
+        cells_html = ""
+        for area in passport:
             cells_html += (
                 f'<div class="passport-cell">'
-                f'<span class="flag">⬜</span>{area}</div>'
+                f'<span class="flag">{flag_for(area)}</span>{area}</div>'
             )
-
-    st.markdown(
-        f'<div class="passport-grid">{cells_html}</div>',
-        unsafe_allow_html=True,
-    )
-
-    st.markdown("")
+        st.markdown(f'<div class="passport-grid">{cells_html}</div>', unsafe_allow_html=True)
+    else:
+        st.caption("Cook your first recipe to get a stamp.")
 
     # Recently cooked
-    st.markdown("**Recently cooked**")
+    st.markdown('<div class="sub-title">Recently cooked</div>', unsafe_allow_html=True)
     if not history:
         st.caption("Your first cooked meal will appear here.")
     else:
@@ -722,13 +675,9 @@ def show_progress_tab():
         for meal in recent_meals:
             area = meal.get("area", "Unknown")
             rescued_list = meal.get("rescued", [])
-            rescued_part = ""
+            st.markdown(f"**{meal.get('recipe', 'Meal')}**  \n{flag_for(area)} {area}")
             if rescued_list:
-                rescued_part = f" — rescued: {', '.join(rescued_list)}"
-            st.markdown(
-                f"- **{meal.get('recipe', 'Meal')}** "
-                f"({flag_for(area)} {area}){rescued_part}"
-            )
+                st.caption(f"Used up: {', '.join(rescued_list)}")
 
 
 # ── Main layout ─────────────────────────────────────────────────────────
@@ -738,7 +687,6 @@ st.markdown(
     '<div class="main-subtitle">Make the most of what you have.</div>',
     unsafe_allow_html=True,
 )
-st.markdown('<div class="green-divider"></div>', unsafe_allow_html=True)
 
 tab_fridge, tab_cook, tab_progress = st.tabs(["Fridge", "Cook", "Progress"])
 
@@ -750,8 +698,3 @@ with tab_cook:
 
 with tab_progress:
     show_progress_tab()
-
-st.markdown(
-    '<div class="app-footer">FridgeQuest · Good food deserves another chance.</div>',
-    unsafe_allow_html=True,
-)
