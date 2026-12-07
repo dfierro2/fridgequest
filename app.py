@@ -21,6 +21,7 @@ from fridgequest.api import (
 from fridgequest.logic import (
     rank_recipes,
     rescue_suggestions,
+    take_turns,
     favorite_country,
     stamp_passport,
     pick_next_destination,
@@ -1208,7 +1209,8 @@ def show_cook_tab():
 
         # Every recipe that uses at least one thing from the fridge,
         # the ones that save "use now" / "use soon" items come first
-        ranked = rescue_suggestions(all_recipes, fridge, get_pantry())
+        # take_turns: the next recipe rescues something else
+        ranked = take_turns(rescue_suggestions(all_recipes, fridge, get_pantry()))
         if not ranked:
             st.info("No recipe uses your ingredients yet. Try adding more to your fridge.")
             return

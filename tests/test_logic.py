@@ -12,6 +12,7 @@ from fridgequest.logic import (
     countries_with_recipes,
     recipes_from_country,
     rescue_suggestions,
+    take_turns,
     favorite_country,
 )
 
@@ -120,6 +121,24 @@ class TestRankRecipes(unittest.TestCase):
         ranked = rank_recipes(recipes, fridge, pantry={"x", "y", "z"})
         self.assertEqual(ranked[0][0]["name"], "A")
         self.assertEqual(ranked[0][3], set())  # missing set
+
+
+class TestTakeTurns(unittest.TestCase):
+    """The next recipe should rescue a different ingredient."""
+
+    def test_ingredients_take_turns(self):
+        suggestions = [
+            ({"name": "A1"}, {"milk"}, set(), set()),
+            ({"name": "A2"}, {"milk"}, set(), set()),
+            ({"name": "B1"}, {"rice"}, set(), set()),
+            ({"name": "C1"}, set(), {"eggs"}, set()),
+        ]
+        names = [result[0]["name"] for result in take_turns(suggestions)]
+        self.assertEqual(names, ["A1", "B1", "A2", "C1"])
+
+    def test_nothing_is_lost(self):
+        suggestions = [({"name": str(i)}, {"milk"}, set(), set()) for i in range(5)]
+        self.assertEqual(len(take_turns(suggestions)), 5)
 
 
 class TestStampPassport(unittest.TestCase):

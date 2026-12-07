@@ -11,6 +11,7 @@ from fridgequest.storage import load_data, save_data
 from fridgequest.logic import (
     compute_rescue,
     rescue_suggestions,
+    take_turns,
     stamp_passport,
     pick_next_destination,
     compute_statistics,
@@ -148,7 +149,7 @@ def rescue_recipe(fridge, pantry, passport, history):
         print(f"  Could not load recipes: {error}")
         return
 
-    suggestions = rescue_suggestions(all_recipes, fridge, set(pantry))
+    suggestions = take_turns(rescue_suggestions(all_recipes, fridge, set(pantry)))
     if not suggestions:
         print("  No recipe uses your ingredients. Try adding more!")
         return
