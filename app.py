@@ -374,33 +374,79 @@ st.markdown("""
         border: none;
     }
 
-    /* Fridge: dark green card with the items to cook first */
+    /* Fridge: "Cook these first" with one small tile per ingredient */
     .tip-box {
-        background: #2F4F3E;
+        background: white;
+        border: 1px solid #E6E1D6;
         border-radius: 20px;
-        padding: 18px 20px;
+        padding: 18px 20px 20px 20px;
         margin: 14px 0 4px 0;
     }
-    .tip-label {
-        font-size: 0.75rem;
-        font-weight: 700;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-        color: #F6D58A;
-    }
-    .tip-chips {
+    .tip-head {
         display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
         flex-wrap: wrap;
-        gap: 8px;
-        margin: 10px 0;
+        margin-bottom: 14px;
+    }
+    .tip-title {
+        font-size: 1.1rem;
+        font-weight: 800;
+        color: #22302A;
     }
     .tip-text {
-        font-size: 0.9rem;
-        color: #D5E2D6;
+        font-size: 0.85rem;
+        color: #6F786C;
     }
-    .tip-text b {
+    .tip-tiles {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+    }
+    .tip-tile {
+        flex: 0 0 120px;
+        background: #F4EEE3;
+        border-radius: 16px;
+        padding: 14px 10px 12px 10px;
+        text-align: center;
+    }
+    .tip-tile img, .tip-tile .letter {
+        width: 64px;
+        height: 64px;
+        object-fit: contain !important;
+        margin: 0 auto 8px auto;
+        display: block;
+        filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.12));
+    }
+    .tip-tile .letter {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: #DCE7DA;
+        color: #315B45;
+        font-size: 1.5rem;
+        font-weight: 800;
+        filter: none;
+    }
+    .tip-name {
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #22302A;
+        line-height: 1.2;
+    }
+    .tip-status {
+        display: inline-block;
+        margin-top: 6px;
+        border-radius: 999px;
+        padding: 2px 9px;
+        font-size: 0.72rem;
+        font-weight: 700;
         color: white;
     }
+    .tip-status-urgent { background: #B5573B; }
+    .tip-status-soon   { background: #B9892F; }
 
     /* Fridge: empty state */
     .empty-box {
@@ -842,17 +888,26 @@ def show_fridge_tab():
         cards_html += summary_card_html(status, fridge.get_by_status(status), len(fridge))
     st.markdown(f'<div class="fridge-summary">{cards_html}</div>', unsafe_allow_html=True)
 
-    # Card with the things that should be cooked first
-    to_rescue = [ing.name for ing in fridge.get_by_status("urgent", "soon")]
+    # Card with the things that should be cooked first, one tile each
+    to_rescue = fridge.get_by_status("urgent", "soon")
     if to_rescue:
-        chips = ""
-        for name in to_rescue:
-            chips += pantry_chip_html(name)
+        tiles = ""
+        for ing in to_rescue:
+            if cached_has_picture(ing.name):
+                picture = f'<img src="{ingredient_image_url(ing.name)}">'
+            else:
+                picture = f'<span class="letter">{ing.name[0].upper()}</span>'
+            tiles += (
+                f'<div class="tip-tile">{picture}'
+                f'<div class="tip-name">{ing.name.capitalize()}</div>'
+                f'<span class="tip-status tip-status-{ing.status}">'
+                f'{STATUS_LABELS[ing.status]}</span></div>'
+            )
         st.markdown(
-            f'<div class="tip-box"><div class="tip-label">Cook these first</div>'
-            f'<div class="tip-chips">{chips}</div>'
-            f'<div class="tip-text">Open <b>Cook</b>: Rescue mode already has '
-            f'recipes that use them.</div></div>',
+            f'<div class="tip-box"><div class="tip-head">'
+            f'<span class="tip-title">Cook these first</span>'
+            f'<span class="tip-text">Rescue mode in Cook has recipes for them</span></div>'
+            f'<div class="tip-tiles">{tiles}</div></div>',
             unsafe_allow_html=True,
         )
 
@@ -900,8 +955,7 @@ def show_fridge_tab():
 
 
 def pantry_chip_html(name):
-    """A small round chip with the picture (or first letter) and the name.
-    Used in the pantry and in the "Cook these first" card."""
+    """A small round chip with the picture (or first letter) and the name."""
     if cached_has_picture(name):
         picture = f'<img src="{ingredient_image_url(name)}">'
     else:
@@ -1355,8 +1409,6 @@ def show_progress_tab():
             if meal.get("from_fridge"):
                 chip_html += (f'<span class="chip chip-muted">From the fridge: '
                               f'{", ".join(meal["from_fridge"])}</span>')
-            if chip_html == "":
-                chip_html = '<span class="chip chip-muted">Nothing had to be rescued</span>'
             st.markdown(
                 f'<div class="meal-card">{image_html}<div>'
                 f'<div class="meal-name">{name}</div>'
