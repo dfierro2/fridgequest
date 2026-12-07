@@ -16,6 +16,7 @@ from fridgequest.api import (
     list_ingredients,
     get_all_recipes,
     ingredient_image_url,
+    ingredient_has_picture,
 )
 from fridgequest.logic import (
     rank_recipes,
@@ -137,55 +138,80 @@ st.markdown("""
     .pill-fresh  { background: #E8EFE7; color: #2B4A39; }
 
 
-    /* Welcome banner at the top */
+    /* Welcome banner: warm cream card with ingredients "flying" on the right */
     .hero {
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        background: linear-gradient(135deg, #315B45 0%, #4C7A5E 100%);
-        border-radius: 24px;
-        padding: 26px 28px;
+        background: #F4EEE3;
+        border-radius: 28px;
+        padding: 30px 32px;
         margin-bottom: 18px;
-        color: white;
         overflow: hidden;
+        min-height: 190px;
     }
-    .hero-tag {
-        font-size: 0.8rem;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-        text-transform: uppercase;
-        color: #CFE3D4;
+    .hero-brand {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #315B45;
+        letter-spacing: 0.3px;
     }
     .hero-title {
-        font-size: 2.3rem;
+        font-size: 2.1rem;
         font-weight: 800;
         letter-spacing: -1px;
-        line-height: 1.1;
-        margin: 4px 0 6px 0;
+        line-height: 1.12;
+        color: #22302A;
+        margin: 8px 0 14px 0;
     }
-    .hero-text {
-        font-size: 0.95rem;
-        color: #E3EEE5;
-        max-width: 300px;
+    /* Marker effect under the second line */
+    .hero-title span {
+        color: #315B45;
+        background: linear-gradient(transparent 62%, #F6D58A 62%);
+    }
+    .hero-chips span {
+        display: inline-block;
+        background: white;
+        border-radius: 999px;
+        padding: 5px 12px;
+        margin: 0 6px 6px 0;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #4A5A4F;
     }
     .hero-food {
         position: relative;
-        width: 170px;
-        height: 120px;
+        width: 210px;
+        height: 170px;
         flex-shrink: 0;
+    }
+    /* Big soft green circle behind the food */
+    .hero-food::before {
+        content: "";
+        position: absolute;
+        left: 20px;
+        top: 5px;
+        width: 165px;
+        height: 165px;
+        border-radius: 50%;
+        background: #DCE7DA;
     }
     .hero-food img {
         position: absolute;
-        width: 74px;
-        height: 74px;
-        background: rgba(255, 255, 255, 0.92);
-        border-radius: 50%;
-        padding: 10px;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+        filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.18));
     }
-    .hero-food img:nth-child(1) { left: 0;    top: 30px; }
-    .hero-food img:nth-child(2) { left: 52px; top: 0;    width: 86px; height: 86px; }
-    .hero-food img:nth-child(3) { left: 100px; top: 44px; }
+    .hero-food img:nth-child(1) { width: 92px; left: 60px;  top: 40px; }
+    .hero-food img:nth-child(2) { width: 62px; left: 5px;   top: 20px;  transform: rotate(-18deg); }
+    .hero-food img:nth-child(3) { width: 58px; left: 140px; top: 10px;  transform: rotate(20deg); }
+    .hero-food img:nth-child(4) { width: 54px; left: 150px; top: 100px; transform: rotate(-10deg); }
+    .hero-food img:nth-child(5) { width: 50px; left: 15px;  top: 110px; transform: rotate(14deg); }
+    .hero-food img:nth-child(6) { width: 40px; left: 100px; top: 0;     transform: rotate(30deg); }
+    /* On small screens there is no space for the pictures */
+    @media (max-width: 640px) {
+        .hero-food { display: none; }
+        .hero-title { font-size: 1.7rem; }
+    }
 
     /* Section titles with a small text below */
     .section-text {
@@ -216,6 +242,26 @@ st.markdown("""
     .ing-status-urgent { color: #A93226; }
     .ing-status-soon   { color: #8A6512; }
     .ing-status-fresh  { color: #2B4A39; }
+
+    /* Fridge: if there is no picture we show the first letter instead */
+    .ing-thumb-letter {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background: #DCE7DA;
+        color: #315B45;
+        font-size: 1.4rem;
+        font-weight: 800;
+    }
+
+    /* Recipe card: things from the pantry */
+    .info-pantry {
+        background: #F4EEE3;
+        color: #5E5240;
+    }
 
     /* Fridge: tip box when something has to be used soon */
     .tip-box {
@@ -589,6 +635,29 @@ def cached_all_recipes():
     return get_all_recipes()
 
 
+@st.cache_data(show_spinner=False)
+def cached_has_picture(name):
+    return ingredient_has_picture(name)
+
+
+def ingredient_thumb_html(name):
+    """The picture of the ingredient, or its first letter if there is none."""
+    if cached_has_picture(name):
+        return f'<img class="ing-thumb" src="{ingredient_image_url(name)}">'
+    return f'<div class="ing-thumb-letter">{name[0].upper()}</div>'
+
+
+def get_pantry():
+    """Things you have at home outside the fridge (sugar, flour, oil...)."""
+    return set(st.session_state.data.get("pantry", []))
+
+
+def save_pantry(pantry):
+    data = st.session_state.data
+    data["pantry"] = sorted(pantry)
+    save_data(data)
+
+
 # Tab 1: Fridge
 
 def show_fridge_tab():
@@ -633,6 +702,7 @@ def show_fridge_tab():
             'Add a few ingredients above and FridgeQuest will find recipes for them.</div>',
             unsafe_allow_html=True,
         )
+        show_pantry(ingredient_options)
         return
 
     # Small summary: how many items per status
@@ -672,8 +742,7 @@ def show_fridge_tab():
                 col_img, col_name, col_status, col_del = st.columns(
                     [0.55, 1.6, 2.6, 0.45], vertical_alignment="center")
                 with col_img:
-                    st.markdown(f'<img class="ing-thumb" src="{ingredient_image_url(ing.name)}">',
-                                unsafe_allow_html=True)
+                    st.markdown(ingredient_thumb_html(ing.name), unsafe_allow_html=True)
                 with col_name:
                     st.markdown(
                         f'<div class="ing-name">{ing.name.capitalize()}</div>'
@@ -697,6 +766,27 @@ def show_fridge_tab():
                         fridge.remove(ing.name)
                         save_fridge(fridge)
                         st.rerun()
+
+    show_pantry(ingredient_options)
+
+
+def show_pantry(ingredient_options):
+    """Things like sugar or flour: you have them, but not in the fridge.
+    They never go on the shopping list."""
+    pantry = get_pantry()
+
+    st.markdown('<div class="sub-title">🫙 My pantry</div>', unsafe_allow_html=True)
+    st.caption("Things you have at home that don't go bad quickly. "
+               "They never end up on your shopping list.")
+
+    # All ingredients plus the ones already in the pantry, without duplicates
+    options = sorted(set(ingredient_options) | pantry)
+    chosen = st.multiselect("My pantry", options, default=sorted(pantry),
+                            placeholder="Add sugar, flour, oil…",
+                            label_visibility="collapsed")
+    if set(chosen) != pantry:
+        save_pantry(set(chosen))
+        st.rerun()
 
 
 # Tab 2: Cook
@@ -728,7 +818,8 @@ def record_meal(recipe, rescued_set):
 
 def show_ingredients_and_steps(recipe):
     """Show the ingredient list with amounts and the numbered steps."""
-    fridge_names = st.session_state.fridge.get_names()
+    # Things from the fridge or the pantry are marked as "have"
+    have = st.session_state.fridge.get_names() | get_pantry()
     measures = recipe.get("measures", {})
 
     st.markdown('<div class="sub-title">Ingredients</div>', unsafe_allow_html=True)
@@ -740,8 +831,8 @@ def show_ingredients_and_steps(recipe):
             continue
         shown.append(name)
         # Ingredients you already have are shown in green with a check mark
-        css_class = "ing-line have" if name in fridge_names else "ing-line"
-        check = "✓ " if name in fridge_names else ""
+        css_class = "ing-line have" if name in have else "ing-line"
+        check = "✓ " if name in have else ""
         lines_html += (
             f'<div class="{css_class}"><span>{check}{name.capitalize()}</span>'
             f'<span class="amount">{measures.get(name, "")}</span></div>'
@@ -823,12 +914,21 @@ def show_recipe_card(recipe, rescued_set, available_set, missing_set, total_coun
                 unsafe_allow_html=True,
             )
 
+        from_pantry = set(recipe["ingredients"]) & get_pantry()
+        if from_pantry:
+            st.markdown(
+                f'<div class="info-box info-pantry"><b>From your pantry</b>'
+                f'{", ".join(sorted(from_pantry))}</div>',
+                unsafe_allow_html=True,
+            )
+
         if missing_set:
             st.markdown(
                 f'<div class="info-box info-needs"><b>You still need</b>'
                 f'{", ".join(sorted(missing_set))}</div>',
                 unsafe_allow_html=True,
             )
+            show_have_at_home(recipe, missing_set)
         else:
             st.markdown(
                 '<div class="info-box info-uses"><b>Good news</b>'
@@ -856,6 +956,18 @@ def show_recipe_card(recipe, rescued_set, available_set, missing_set, total_coun
     if cooked:
         is_new = record_meal(recipe, rescued_set)
         st.markdown(cooked_message_html(rescued_set, is_new, area), unsafe_allow_html=True)
+
+
+def show_have_at_home(recipe, missing_set):
+    """Let the user tick missing things they already have at home.
+    They go to the pantry, so they are not missing any more."""
+    with st.popover("I have some of these", icon=":material/kitchen:", width="stretch"):
+        chosen = st.pills("Tap what you have at home", sorted(missing_set),
+                          selection_mode="multi", key=f"have_{recipe['id']}")
+        if st.button("Add to my pantry", type="primary", width="stretch",
+                     disabled=not chosen, key=f"pantry_btn_{recipe['id']}"):
+            save_pantry(get_pantry() | set(chosen))
+            st.rerun()
 
 
 def reset_recipe_index():
@@ -895,7 +1007,7 @@ def show_cook_tab():
 
         # Every recipe that uses at least one thing from the fridge,
         # the ones that save "use now" / "use soon" items come first
-        ranked = rescue_suggestions(all_recipes, fridge)
+        ranked = rescue_suggestions(all_recipes, fridge, get_pantry())
         if not ranked:
             st.info("No recipe uses your ingredients yet. Try adding more to your fridge.")
             return
@@ -945,7 +1057,7 @@ def show_cook_tab():
         st.caption(f"{len(country_recipes)} dishes from {chosen_country}")
 
         # These recipes already have all details, so we can rank them directly
-        ranked = rank_recipes(country_recipes, fridge)
+        ranked = rank_recipes(country_recipes, fridge, get_pantry())
 
     idx = st.session_state.recipe_index % len(ranked)
     recipe, rescued_set, available_set, missing_set = ranked[idx]
@@ -1066,17 +1178,17 @@ def show_progress_tab():
 
 # Main layout
 
-# Welcome banner with three ingredient pictures on the right
+# Welcome banner. The first picture is the big one in the middle.
 hero_pictures = ""
-for name in ["tomato", "avocado", "lemon"]:
+for name in ["avocado", "tomato", "lemon", "broccoli", "carrots", "basil"]:
     hero_pictures += f'<img src="{ingredient_image_url(name)}">'
 
 st.markdown(
     '<div class="hero"><div>'
-    '<div class="hero-tag">Rescue food · Explore the world</div>'
-    '<div class="hero-title">FridgeQuest</div>'
-    '<div class="hero-text">Make the most of what you have and '
-    'cook your way around 60+ countries.</div>'
+    '<div class="hero-brand">🧊 FridgeQuest</div>'
+    '<div class="hero-title">Cook what you have,<br><span>before it\'s gone.</span></div>'
+    '<div class="hero-chips"><span>♻️ Rescue food</span><span>🌍 63 countries</span>'
+    '<span>🛂 Collect stamps</span></div>'
     f'</div><div class="hero-food">{hero_pictures}</div></div>',
     unsafe_allow_html=True,
 )

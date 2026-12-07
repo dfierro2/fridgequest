@@ -25,6 +25,12 @@ class TestComputeRescue(unittest.TestCase):
         _, _, missing = compute_rescue(recipe, set(), set())
         self.assertEqual(missing, {"pasta"})
 
+    def test_pantry_is_never_missing(self):
+        """Sugar is in the pantry, so only the butter is missing."""
+        recipe = {"sugar", "butter"}
+        _, _, missing = compute_rescue(recipe, set(), set(), {"sugar"})
+        self.assertEqual(missing, {"butter"})
+
     def test_mixed_rescue(self):
         """Recipe needs 4 items: 1 rescued, 1 available, 2 missing."""
         recipe_ings = {"spinach", "cream", "garlic", "pasta"}
@@ -100,6 +106,20 @@ class TestRankRecipes(unittest.TestCase):
         ranked = rank_recipes(recipes, fridge)
         # Both rescue 1, but B has 1 missing vs A's 3.
         self.assertEqual(ranked[0][0]["name"], "B")
+
+    def test_pantry_changes_the_order(self):
+        """With x, y and z in the pantry, A is missing nothing and wins."""
+        fridge = Fridge()
+        fridge.add(Ingredient("spinach", "urgent"))
+
+        recipes = [
+            {"name": "B", "area": "Y", "ingredients": ["spinach", "w"]},
+            {"name": "A", "area": "X", "ingredients": ["spinach", "x", "y", "z"]},
+        ]
+
+        ranked = rank_recipes(recipes, fridge, pantry={"x", "y", "z"})
+        self.assertEqual(ranked[0][0]["name"], "A")
+        self.assertEqual(ranked[0][3], set())  # missing set
 
 
 class TestStampPassport(unittest.TestCase):

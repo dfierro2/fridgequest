@@ -13,10 +13,15 @@ DEFAULT_DATA_PATH = os.path.join(PROJECT_FOLDER, "data", "fridgequest.json")
 def load_data(path=DEFAULT_DATA_PATH):
     """Load the saved data. If there is no file yet, start with empty data."""
     if not os.path.exists(path):
-        return {"fridge": [], "passport": [], "history": []}
+        return {"fridge": [], "pantry": [], "passport": [], "history": []}
 
     with open(path, "r", encoding="utf-8") as file:
-        return json.load(file)
+        data = json.load(file)
+
+    # Older files were saved before the pantry existed
+    if "pantry" not in data:
+        data["pantry"] = []
+    return data
 
 
 def save_data(data, path=DEFAULT_DATA_PATH):

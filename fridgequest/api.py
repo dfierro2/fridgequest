@@ -125,3 +125,16 @@ def ingredient_image_url(name):
     into %20 so the link also works for "olive oil".
     """
     return f"{IMAGE_URL}/{quote(name)}-small.png"
+
+
+def ingredient_has_picture(name):
+    """Check if TheMealDB has a picture for this ingredient.
+
+    requests.head() only asks for the status, without downloading the
+    picture. 200 means it exists, 404 means there is no picture.
+    """
+    try:
+        response = requests.head(ingredient_image_url(name), timeout=5)
+        return response.status_code == 200
+    except requests.RequestException:
+        return False
