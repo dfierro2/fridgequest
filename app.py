@@ -51,6 +51,8 @@ def app_url_for_phone():
     On "localhost" the phone can't reach it, so we use the
     computer's address in the Wi-Fi instead.
     """
+    if st.context.url is None:
+        return get_app_url()
     url = st.context.url.split("?")[0].rstrip("/")
     if "localhost" in url or "127.0.0.1" in url:
         return get_app_url()
