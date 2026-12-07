@@ -1,7 +1,8 @@
 # Tests for the functions that clean the API data (no internet needed)
 
 import unittest
-from fridgequest.api import extract_ingredients, extract_measures, simplify_meal, split_steps
+from fridgequest.api import (extract_ingredients, extract_measures, simplify_meal,
+                             split_steps, ingredient_image_url)
 
 # A small fake recipe that looks like the real API data
 FAKE_MEAL = {
@@ -58,6 +59,10 @@ class TestApiHelpers(unittest.TestCase):
 
     def test_split_steps_empty(self):
         self.assertEqual(split_steps(None), [])
+
+    def test_ingredient_image_url(self):
+        url = ingredient_image_url("olive oil")
+        self.assertEqual(url, "https://www.themealdb.com/images/ingredients/olive%20oil-small.png")
 
 
 if __name__ == "__main__":

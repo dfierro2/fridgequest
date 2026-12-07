@@ -15,6 +15,7 @@ from fridgequest.storage import load_data, save_data
 from fridgequest.api import (
     list_ingredients,
     get_all_recipes,
+    ingredient_image_url,
 )
 from fridgequest.logic import (
     rank_recipes,
@@ -65,20 +66,6 @@ if "list" in st.query_params:
 
 st.markdown("""
 <style>
-    /* App title */
-    .main-header {
-        color: #315B45;
-        font-size: 2.2rem;
-        font-weight: 800;
-        letter-spacing: -1px;
-        margin-bottom: 0;
-    }
-    .main-subtitle {
-        color: #6F786C;
-        font-size: 1rem;
-        margin-bottom: 20px;
-    }
-
     /* Tabs: one big rounded bar, the active tab is filled green */
     .stTabs [role="tablist"] {
         display: flex;
@@ -148,6 +135,140 @@ st.markdown("""
     .pill-urgent { background: #FBE7E4; color: #A93226; }
     .pill-soon   { background: #FDF3D8; color: #8A6512; }
     .pill-fresh  { background: #E8EFE7; color: #2B4A39; }
+
+
+    /* Welcome banner at the top */
+    .hero {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: linear-gradient(135deg, #315B45 0%, #4C7A5E 100%);
+        border-radius: 24px;
+        padding: 26px 28px;
+        margin-bottom: 18px;
+        color: white;
+        overflow: hidden;
+    }
+    .hero-tag {
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        color: #CFE3D4;
+    }
+    .hero-title {
+        font-size: 2.3rem;
+        font-weight: 800;
+        letter-spacing: -1px;
+        line-height: 1.1;
+        margin: 4px 0 6px 0;
+    }
+    .hero-text {
+        font-size: 0.95rem;
+        color: #E3EEE5;
+        max-width: 300px;
+    }
+    .hero-food {
+        position: relative;
+        width: 170px;
+        height: 120px;
+        flex-shrink: 0;
+    }
+    .hero-food img {
+        position: absolute;
+        width: 74px;
+        height: 74px;
+        background: rgba(255, 255, 255, 0.92);
+        border-radius: 50%;
+        padding: 10px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+    }
+    .hero-food img:nth-child(1) { left: 0;    top: 30px; }
+    .hero-food img:nth-child(2) { left: 52px; top: 0;    width: 86px; height: 86px; }
+    .hero-food img:nth-child(3) { left: 100px; top: 44px; }
+
+    /* Section titles with a small text below */
+    .section-text {
+        color: #6F786C;
+        font-size: 0.95rem;
+        margin: -8px 0 14px 0;
+    }
+
+    /* Fridge: picture of the ingredient in a soft square */
+    .ing-thumb {
+        width: 52px;
+        height: 52px;
+        object-fit: contain !important;
+        background: #F3F5F1;
+        border-radius: 14px;
+        padding: 6px;
+    }
+    .ing-name {
+        font-weight: 700;
+        font-size: 1.02rem;
+        color: #22302A;
+        line-height: 1.2;
+    }
+    .ing-status {
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    .ing-status-urgent { color: #A93226; }
+    .ing-status-soon   { color: #8A6512; }
+    .ing-status-fresh  { color: #2B4A39; }
+
+    /* Fridge: tip box when something has to be used soon */
+    .tip-box {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        background: #FDF3D8;
+        border-radius: 16px;
+        padding: 14px 18px;
+        margin: 14px 0 4px 0;
+        color: #5E4610;
+        font-size: 0.93rem;
+    }
+    .tip-box .tip-icon {
+        font-size: 1.6rem;
+    }
+
+    /* Fridge: empty state */
+    .empty-box {
+        text-align: center;
+        background: white;
+        border: 2px dashed #D5DDD3;
+        border-radius: 20px;
+        padding: 30px 20px;
+        color: #6F786C;
+    }
+    .empty-box .big {
+        font-size: 2.6rem;
+    }
+    .empty-box b {
+        display: block;
+        color: #22302A;
+        font-size: 1.1rem;
+        margin: 6px 0 4px 0;
+    }
+
+    /* Fridge: the selected status button gets the colour of the card */
+    [class*="st-key-fridge-"] button[aria-checked="true"] p { font-weight: 700; }
+    [class*="st-key-fridge-urgent"] button[aria-checked="true"] {
+        background: #FBE7E4 !important; border-color: #D9534F !important; color: #A93226 !important;
+    }
+    [class*="st-key-fridge-soon"] button[aria-checked="true"] {
+        background: #FDF3D8 !important; border-color: #E8B13A !important; color: #8A6512 !important;
+    }
+    [class*="st-key-fridge-fresh"] button[aria-checked="true"] {
+        background: #E8EFE7 !important; border-color: #5E9C6E !important; color: #2B4A39 !important;
+    }
+
+    /* Summary pills: small icon on top */
+    .pill .pill-icon {
+        float: right;
+        font-size: 1.2rem;
+    }
 
     /* Fridge: group titles */
     .status-header {
@@ -417,6 +538,7 @@ if "recipe_index" not in st.session_state:
 # Constants
 
 STATUS_LABELS = {"urgent": "Use now", "soon": "Use soon", "fresh": "Fresh"}
+STATUS_ICONS = {"urgent": "⏰", "soon": "🕒", "fresh": "🌿"}
 
 # Flags for every country that has recipes in TheMealDB
 COUNTRY_FLAGS = {
@@ -473,6 +595,8 @@ def show_fridge_tab():
     fridge = st.session_state.fridge
 
     st.markdown('<div class="section-title">My fridge</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-text">Add what you have and mark what has to be used first.</div>',
+                unsafe_allow_html=True)
 
     try:
         ingredient_options = cached_ingredient_names()
@@ -503,33 +627,59 @@ def show_fridge_tab():
                     st.warning(f"{chosen_name} is already in your fridge.")
 
     if len(fridge) == 0:
-        st.info("Your fridge is empty. Add something to get started!")
+        st.markdown(
+            '<div class="empty-box"><div class="big">🧊</div>'
+            '<b>Your fridge is empty</b>'
+            'Add a few ingredients above and FridgeQuest will find recipes for them.</div>',
+            unsafe_allow_html=True,
+        )
         return
 
     # Small summary: how many items per status
     counts = fridge.status_counts()
     pills_html = ""
     for status in ("urgent", "soon", "fresh"):
-        pills_html += (f'<div class="pill pill-{status}"><b>{counts[status]}</b>'
-                       f'{STATUS_LABELS[status]}</div>')
+        pills_html += (f'<div class="pill pill-{status}">'
+                       f'<span class="pill-icon">{STATUS_ICONS[status]}</span>'
+                       f'<b>{counts[status]}</b>{STATUS_LABELS[status]}</div>')
     st.markdown(f'<div class="fridge-summary">{pills_html}</div>', unsafe_allow_html=True)
+
+    # Tip: which items should be cooked first
+    to_rescue = [ing.name for ing in fridge.get_by_status("urgent", "soon")]
+    if to_rescue:
+        names = ", ".join(to_rescue[:3])
+        if len(to_rescue) > 3:
+            names += f" and {len(to_rescue) - 3} more"
+        st.markdown(
+            f'<div class="tip-box"><span class="tip-icon">💡</span>'
+            f'<div><b>Cook these first:</b> {names}.<br>'
+            f'Open the Cook tab and Rescue mode finds recipes for them.</div></div>',
+            unsafe_allow_html=True,
+        )
 
     for status in ("urgent", "soon", "fresh"):
         items = fridge.get_by_status(status)
         if not items:
             continue
 
-        st.markdown(f'<div class="status-header">{STATUS_LABELS[status]}</div>',
-                    unsafe_allow_html=True)
+        st.markdown(f'<div class="status-header">{STATUS_ICONS[status]} {STATUS_LABELS[status]}'
+                    f' ({len(items)})</div>', unsafe_allow_html=True)
 
         for ing in items:
             # The key gives the card a CSS class, so it gets a coloured border
             card_key = f"fridge-{status}-{ing.name.replace(' ', '_')}"
             with st.container(border=True, key=card_key):
-                col_name, col_status, col_del = st.columns([2, 2.6, 0.5],
-                                                           vertical_alignment="center")
+                col_img, col_name, col_status, col_del = st.columns(
+                    [0.55, 1.6, 2.6, 0.45], vertical_alignment="center")
+                with col_img:
+                    st.markdown(f'<img class="ing-thumb" src="{ingredient_image_url(ing.name)}">',
+                                unsafe_allow_html=True)
                 with col_name:
-                    st.markdown(f"**{ing.name.capitalize()}**")
+                    st.markdown(
+                        f'<div class="ing-name">{ing.name.capitalize()}</div>'
+                        f'<div class="ing-status ing-status-{status}">{STATUS_LABELS[status]}</div>',
+                        unsafe_allow_html=True,
+                    )
                 with col_status:
                     new_status = st.segmented_control(
                         "status", list(VALID_STATUSES)[::-1], default=ing.status,
@@ -916,9 +1066,18 @@ def show_progress_tab():
 
 # Main layout
 
-st.markdown('<div class="main-header">FridgeQuest</div>', unsafe_allow_html=True)
+# Welcome banner with three ingredient pictures on the right
+hero_pictures = ""
+for name in ["tomato", "avocado", "lemon"]:
+    hero_pictures += f'<img src="{ingredient_image_url(name)}">'
+
 st.markdown(
-    '<div class="main-subtitle">Make the most of what you have.</div>',
+    '<div class="hero"><div>'
+    '<div class="hero-tag">Rescue food · Explore the world</div>'
+    '<div class="hero-title">FridgeQuest</div>'
+    '<div class="hero-text">Make the most of what you have and '
+    'cook your way around 60+ countries.</div>'
+    f'</div><div class="hero-food">{hero_pictures}</div></div>',
     unsafe_allow_html=True,
 )
 

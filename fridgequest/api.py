@@ -4,11 +4,13 @@ API documentation: https://www.themealdb.com/api.php
 """
 
 import socket
+from urllib.parse import quote
 
 import requests
 import urllib3.util.connection
 
 BASE_URL = "https://www.themealdb.com/api/json/v1/1"
+IMAGE_URL = "https://www.themealdb.com/images/ingredients"
 
 # The API was very slow for us over IPv6, so we tell requests to use IPv4 only.
 def use_ipv4():
@@ -114,3 +116,12 @@ def get_all_recipes():
         for meal in meals:
             recipes.append(simplify_meal(meal))
     return recipes
+
+
+def ingredient_image_url(name):
+    """Link to the small picture of an ingredient, e.g. .../rice-small.png
+
+    TheMealDB has a picture for every ingredient. quote() turns spaces
+    into %20 so the link also works for "olive oil".
+    """
+    return f"{IMAGE_URL}/{quote(name)}-small.png"
