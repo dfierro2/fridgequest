@@ -17,17 +17,22 @@ BASIC_INGREDIENTS = {
 
 # Rescue
 
-def compute_rescue(recipe_ingredients, fridge_names, urgent_or_soon):
+def compute_rescue(recipe_ingredients, fridge_names, urgent_or_soon, pantry=None):
     """Compare the ingredients of a recipe with the fridge (using sets).
+
+    The pantry are things you have at home outside the fridge, like sugar
+    or flour. Just like salt and water, they are never missing.
 
     Returns three sets:
     - rescued:   in the fridge and "urgent" or "soon" (saved from the bin)
     - available: in the fridge and still fresh
-    - missing:   not in the fridge (goes on the shopping list)
+    - missing:   not in the fridge and not in the pantry (shopping list)
     """
+    if pantry is None:
+        pantry = set()
     rescued = recipe_ingredients & urgent_or_soon
     available = (recipe_ingredients & fridge_names) - rescued
-    missing = recipe_ingredients - fridge_names - BASIC_INGREDIENTS
+    missing = recipe_ingredients - fridge_names - BASIC_INGREDIENTS - pantry
     return rescued, available, missing
 
 
@@ -37,7 +42,7 @@ def sort_key(result):
     return (-len(rescued), len(missing))
 
 
-def rank_recipes(recipes, fridge):
+def rank_recipes(recipes, fridge, pantry=None):
     """Sort recipes: most rescued ingredients first, then fewest missing.
 
     Returns a list of (recipe, rescued, available, missing).
@@ -48,7 +53,7 @@ def rank_recipes(recipes, fridge):
     results = []
     for recipe in recipes:
         rescued, available, missing = compute_rescue(
-            set(recipe["ingredients"]), fridge_names, urgent_or_soon
+            set(recipe["ingredients"]), fridge_names, urgent_or_soon, pantry
         )
         results.append((recipe, rescued, available, missing))
 
@@ -56,10 +61,10 @@ def rank_recipes(recipes, fridge):
     return results
 
 
-def rescue_suggestions(recipes, fridge):
+def rescue_suggestions(recipes, fridge, pantry=None):
     """Return only the ranked recipes that use something from the fridge."""
     suggestions = []
-    for recipe, rescued, available, missing in rank_recipes(recipes, fridge):
+    for recipe, rescued, available, missing in rank_recipes(recipes, fridge, pantry):
         if rescued or available:
             suggestions.append((recipe, rescued, available, missing))
     return suggestions

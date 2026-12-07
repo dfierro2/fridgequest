@@ -32,8 +32,9 @@ MENU = """
 STATUS_ICONS = {"fresh": "🟢", "soon": "🟡", "urgent": "🔴"}
 
 
-def save(fridge, passport, history):
-    save_data({"fridge": fridge.to_list(), "passport": passport, "history": history})
+def save(fridge, pantry, passport, history):
+    save_data({"fridge": fridge.to_list(), "pantry": pantry,
+               "passport": passport, "history": history})
 
 
 def show_fridge(fridge):
@@ -133,7 +134,7 @@ def did_you_cook(recipe, rescued, available, missing, passport, history, fridge)
             print_shopping_qr(missing)
 
 
-def rescue_recipe(fridge, passport, history):
+def rescue_recipe(fridge, pantry, passport, history):
     """Show the 3 recipes that use the most food from the fridge."""
     if len(fridge) == 0:
         print("\n  Your fridge is empty. Add ingredients first!\n")
@@ -146,7 +147,7 @@ def rescue_recipe(fridge, passport, history):
         print(f"  Could not load recipes: {error}")
         return
 
-    suggestions = rescue_suggestions(all_recipes, fridge)
+    suggestions = rescue_suggestions(all_recipes, fridge, set(pantry))
     if not suggestions:
         print("  No recipe uses your ingredients. Try adding more!")
         return
@@ -211,6 +212,7 @@ def main():
 
     data = load_data()
     fridge = Fridge.from_list(data["fridge"])
+    pantry = data["pantry"]
     passport = data["passport"]
     history = data["history"]
 
@@ -225,20 +227,20 @@ def main():
         elif choice == "3":
             change_or_remove(fridge)
         elif choice == "4":
-            rescue_recipe(fridge, passport, history)
+            rescue_recipe(fridge, pantry, passport, history)
         elif choice == "5":
             passport_menu(passport, fridge, history)
         elif choice == "6":
             show_statistics(history, passport, fridge)
         elif choice == "7":
-            save(fridge, passport, history)
+            save(fridge, pantry, passport, history)
             print("\n  Data saved. See you next time!\n")
             break
         else:
             print("  Please enter a number between 1 and 7.")
 
         # Save after every action, so nothing gets lost
-        save(fridge, passport, history)
+        save(fridge, pantry, passport, history)
 
 
 if __name__ == "__main__":
