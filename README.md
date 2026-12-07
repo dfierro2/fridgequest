@@ -2,6 +2,8 @@
 
 FridgeQuest is a small Python app that helps you cook with the food in your fridge before it goes bad. You add what you have, mark how urgent it is, and the app suggests recipes that use it. Every country you cook from gets a stamp in your culinary passport.
 
+**Try it online: [fridgequest.streamlit.app](https://fridgequest.streamlit.app)**
+
 All recipes come from the free [TheMealDB API](https://www.themealdb.com/api.php) (about 790 recipes from 60+ countries).
 
 This project was made for the course Programmierung (PRO) at FH Technikum Wien.
@@ -22,7 +24,7 @@ This project was made for the course Programmierung (PRO) at FH Technikum Wien.
 
 ### 🛒 Shopping list QR code
 If a recipe needs things you don't have, the app makes a QR code. Scan it with your phone and a simple shopping list page opens, where you can copy the list into your notes.
-The phone has to be in the same Wi-Fi as the computer (some public Wi-Fis block this), or the app has to run on Streamlit Cloud.
+The phone has to be in the same Wi-Fi as the computer (some public Wi-Fis block this), or you use the [online version](https://fridgequest.streamlit.app).
 
 ### 📊 Progress
 - Meals cooked, ingredients rescued and countries visited.
@@ -78,8 +80,6 @@ fridgequest/
 │   └── qr_export.py        # Shopping list and QR code
 ├── tests/                  # unittest for every module
 ├── notebooks/              # Step by step examples for each part
-├── docs/
-│   └── FridgeQuest_Code_Guide.docx   # What every class and function does
 ├── data/
 │   └── fridgequest.json    # Saved user data
 ├── .streamlit/config.toml  # Colors and font of the app
@@ -95,11 +95,3 @@ fridgequest/
    - **available** = other things from the fridge the recipe uses
    - **missing** = what you still have to buy
 3. `logic.rank_recipes()` sorts the recipes: most rescued first, then fewest missing.
-
-A longer explanation of every class and function is in [docs/FridgeQuest_Code_Guide.docx](docs/FridgeQuest_Code_Guide.docx).
-
-## Deploying on Streamlit Cloud
-
-1. Push the repository to GitHub.
-2. On [share.streamlit.io](https://share.streamlit.io) create a new app and choose `app.py`.
-3. After changing files inside the `fridgequest/` folder, use *Manage app → Reboot app* so Streamlit loads the new code.
