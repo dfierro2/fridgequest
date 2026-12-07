@@ -128,20 +128,69 @@ st.markdown("""
         flex: 1;
         background: white;
         border: 1px solid #E6E1D6;
-        border-radius: 16px;
-        padding: 12px 16px;
+        border-radius: 18px;
+        padding: 14px 16px 12px 16px;
         font-size: 0.85rem;
         color: #6F786C;
     }
+    .pill-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 40px;
+    }
     .pill b {
-        display: block;
-        font-size: 1.6rem;
+        font-size: 1.8rem;
         font-weight: 800;
-        line-height: 1.1;
+        line-height: 1;
     }
     .pill-urgent b { color: #B5573B; }
     .pill-soon b   { color: #B9892F; }
     .pill-fresh b  { color: #5E8C6A; }
+    .pill-label {
+        font-weight: 600;
+        margin: 6px 0 10px 0;
+    }
+    /* Small round pictures of the items, a bit on top of each other */
+    .pill-faces {
+        display: flex;
+    }
+    .pill-faces .face {
+        width: 36px;
+        height: 36px;
+        flex-shrink: 0;
+        padding: 4px;
+        border-radius: 50%;
+        border: 2px solid white;
+        background: #F4EEE3;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        object-fit: contain !important;
+        margin-left: -9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.72rem;
+        font-weight: 800;
+        color: #315B45;
+    }
+    .pill-faces .more {
+        background: #EEF1EC;
+        color: #6F786C;
+    }
+    /* Bar: how much of the fridge is in this group */
+    .pill-bar {
+        height: 6px;
+        background: #F1EDE4;
+        border-radius: 999px;
+        overflow: hidden;
+    }
+    .pill-bar div {
+        height: 100%;
+        border-radius: 999px;
+    }
+    .pill-urgent .pill-bar div { background: #B5573B; }
+    .pill-soon .pill-bar div   { background: #B9892F; }
+    .pill-fresh .pill-bar div  { background: #5E8C6A; }
 
 
     /* Welcome banner: warm cream card with ingredients "flying" on the right */
@@ -325,20 +374,32 @@ st.markdown("""
         border: none;
     }
 
-    /* Fridge: tip box when something has to be used soon */
+    /* Fridge: dark green card with the items to cook first */
     .tip-box {
-        display: flex;
-        gap: 14px;
-        align-items: center;
-        background: #F4EEE3;
-        border-radius: 16px;
-        padding: 14px 18px;
+        background: #2F4F3E;
+        border-radius: 20px;
+        padding: 18px 20px;
         margin: 14px 0 4px 0;
-        color: #4A4033;
-        font-size: 0.93rem;
     }
-    .tip-box .tip-icon {
-        font-size: 1.6rem;
+    .tip-label {
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: #F6D58A;
+    }
+    .tip-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 10px 0;
+    }
+    .tip-text {
+        font-size: 0.9rem;
+        color: #D5E2D6;
+    }
+    .tip-text b {
+        color: white;
     }
 
     /* Fridge: empty state */
@@ -613,6 +674,10 @@ st.markdown("""
         font-size: 0.85rem;
         margin-top: 2px;
     }
+    .chip-muted {
+        background: #F1EDE4 !important;
+        color: #6F6656 !important;
+    }
     .chip {
         display: inline-block;
         background: #E8EFE7;
@@ -651,7 +716,6 @@ if "recipe_index" not in st.session_state:
 # Constants
 
 STATUS_LABELS = {"urgent": "Use now", "soon": "Use soon", "fresh": "Fresh"}
-STATUS_ICONS = {"urgent": "⏰", "soon": "🕒", "fresh": "🌿"}
 
 # Flags for every country that has recipes in TheMealDB
 COUNTRY_FLAGS = {
@@ -772,25 +836,23 @@ def show_fridge_tab():
         show_pantry(ingredient_options)
         return
 
-    # Small summary: how many items per status
-    counts = fridge.status_counts()
-    pills_html = ""
+    # Three summary cards: one per status
+    cards_html = ""
     for status in ("urgent", "soon", "fresh"):
-        pills_html += (f'<div class="pill pill-{status}">'
-                       f'<span class="pill-icon">{STATUS_ICONS[status]}</span>'
-                       f'<b>{counts[status]}</b>{STATUS_LABELS[status]}</div>')
-    st.markdown(f'<div class="fridge-summary">{pills_html}</div>', unsafe_allow_html=True)
+        cards_html += summary_card_html(status, fridge.get_by_status(status), len(fridge))
+    st.markdown(f'<div class="fridge-summary">{cards_html}</div>', unsafe_allow_html=True)
 
-    # Tip: which items should be cooked first
+    # Card with the things that should be cooked first
     to_rescue = [ing.name for ing in fridge.get_by_status("urgent", "soon")]
     if to_rescue:
-        names = ", ".join(to_rescue[:3])
-        if len(to_rescue) > 3:
-            names += f" and {len(to_rescue) - 3} more"
+        chips = ""
+        for name in to_rescue:
+            chips += pantry_chip_html(name)
         st.markdown(
-            f'<div class="tip-box"><span class="tip-icon">💡</span>'
-            f'<div><b>Cook these first:</b> {names}.<br>'
-            f'Open the Cook tab and Rescue mode finds recipes for them.</div></div>',
+            f'<div class="tip-box"><div class="tip-label">Cook these first</div>'
+            f'<div class="tip-chips">{chips}</div>'
+            f'<div class="tip-text">Open <b>Cook</b>: Rescue mode already has '
+            f'recipes that use them.</div></div>',
             unsafe_allow_html=True,
         )
 
@@ -838,12 +900,35 @@ def show_fridge_tab():
 
 
 def pantry_chip_html(name):
-    """A small round chip with the picture (or first letter) and the name."""
+    """A small round chip with the picture (or first letter) and the name.
+    Used in the pantry and in the "Cook these first" card."""
     if cached_has_picture(name):
         picture = f'<img src="{ingredient_image_url(name)}">'
     else:
         picture = f'<span class="letter">{name[0].upper()}</span>'
     return f'<span class="pantry-chip">{picture}{name.capitalize()}</span>'
+
+
+def summary_card_html(status, items, total):
+    """One of the three cards on top: number, label, small pictures of
+    the items and a bar that shows how much of the fridge they are."""
+    faces = ""
+    for ing in items[:3]:
+        if cached_has_picture(ing.name):
+            faces += f'<img class="face" src="{ingredient_image_url(ing.name)}">'
+        else:
+            faces += f'<span class="face">{ing.name[0].upper()}</span>'
+    if len(items) > 3:
+        faces += f'<span class="face more">+{len(items) - 3}</span>'
+
+    percent = round(len(items) / total * 100) if total > 0 else 0
+    return (
+        f'<div class="pill pill-{status}">'
+        f'<div class="pill-top"><b>{len(items)}</b><div class="pill-faces">{faces}</div></div>'
+        f'<div class="pill-label">{STATUS_LABELS[status]}</div>'
+        f'<div class="pill-bar"><div style="width: {percent}%"></div></div>'
+        f'</div>'
+    )
 
 
 def show_pantry(ingredient_options):
@@ -877,7 +962,7 @@ def show_pantry(ingredient_options):
 
 # Tab 2: Cook
 
-def record_meal(recipe, rescued_set):
+def record_meal(recipe, rescued_set, available_set):
     data = st.session_state.data
     fridge = st.session_state.fridge
 
@@ -890,6 +975,7 @@ def record_meal(recipe, rescued_set):
         "recipe": recipe["name"],
         "area": recipe["area"],
         "rescued": sorted(rescued_set),
+        "from_fridge": sorted(available_set),
         "thumb": recipe.get("thumb", ""),
     })
 
@@ -1041,7 +1127,7 @@ def show_recipe_card(recipe, rescued_set, available_set, missing_set, total_coun
 
     # The message is shown below the buttons, over the full width
     if cooked:
-        is_new = record_meal(recipe, rescued_set)
+        is_new = record_meal(recipe, rescued_set, available_set)
         st.markdown(cooked_message_html(rescued_set, is_new, area), unsafe_allow_html=True)
 
 
@@ -1261,9 +1347,16 @@ def show_progress_tab():
             area = meal.get("area", "Unknown")
             thumb = meal.get("thumb") or pictures.get(name, "")
             image_html = f'<img src="{thumb}">' if thumb else ""
+            # Rescued food first, then other things from the fridge.
+            # Older meals were saved without "from_fridge".
             chip_html = ""
             if meal.get("rescued"):
-                chip_html = f'<span class="chip">Used up: {", ".join(meal["rescued"])}</span>'
+                chip_html += f'<span class="chip">Used up: {", ".join(meal["rescued"])}</span> '
+            if meal.get("from_fridge"):
+                chip_html += (f'<span class="chip chip-muted">From the fridge: '
+                              f'{", ".join(meal["from_fridge"])}</span>')
+            if chip_html == "":
+                chip_html = '<span class="chip chip-muted">Nothing had to be rescued</span>'
             st.markdown(
                 f'<div class="meal-card">{image_html}<div>'
                 f'<div class="meal-name">{name}</div>'

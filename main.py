@@ -117,6 +117,7 @@ def did_you_cook(recipe, rescued, available, missing, passport, history, fridge)
         "recipe": recipe["name"],
         "area": recipe["area"],
         "rescued": sorted(rescued),
+        "from_fridge": sorted(available),
         "thumb": recipe.get("thumb", ""),
     })
 
