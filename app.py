@@ -116,50 +116,44 @@ st.markdown("""
         margin: 24px 0 8px 0;
     }
 
-    /* Fridge: summary pills at the top */
-    .fridge-summary {
-        display: flex;
-        gap: 8px;
-        margin: 6px 0 4px 0;
-    }
-    /* Colours for the three statuses (used everywhere in the fridge):
+    /* Fridge: one small overview with a bar split in three colours:
        terracotta = use now, ochre = use soon, sage green = fresh */
-    .pill {
-        flex: 1;
-        background: white;
-        border: 1px solid #E6E1D6;
-        border-radius: 18px;
-        padding: 14px 16px 12px 16px;
-        font-size: 0.85rem;
-        color: #6F786C;
+    .overview {
+        margin: 18px 0 6px 0;
     }
-    .pill b {
-        display: block;
-        font-size: 1.8rem;
-        font-weight: 800;
-        line-height: 1;
-    }
-    .pill-urgent b { color: #B5573B; }
-    .pill-soon b   { color: #B9892F; }
-    .pill-fresh b  { color: #5E8C6A; }
-    .pill-label {
-        font-weight: 600;
-        margin: 6px 0 10px 0;
-    }
-    /* Bar: how much of the fridge is in this group */
-    .pill-bar {
-        height: 6px;
-        background: #F1EDE4;
+    .overview-bar {
+        display: flex;
+        gap: 3px;
+        height: 10px;
         border-radius: 999px;
         overflow: hidden;
+        background: #F1EDE4;
     }
-    .pill-bar div {
-        height: 100%;
-        border-radius: 999px;
+    .overview-bar .urgent { background: #B5573B; }
+    .overview-bar .soon   { background: #B9892F; }
+    .overview-bar .fresh  { background: #5E8C6A; }
+    .overview-legend {
+        display: flex;
+        gap: 22px;
+        margin-top: 10px;
+        font-size: 0.88rem;
+        color: #6F786C;
     }
-    .pill-urgent .pill-bar div { background: #B5573B; }
-    .pill-soon .pill-bar div   { background: #B9892F; }
-    .pill-fresh .pill-bar div  { background: #5E8C6A; }
+    .overview-legend b {
+        font-size: 1.05rem;
+        color: #22302A;
+        margin-right: 3px;
+    }
+    .dot {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        margin-right: 6px;
+    }
+    .dot-urgent { background: #B5573B; }
+    .dot-soon   { background: #B9892F; }
+    .dot-fresh  { background: #5E8C6A; }
 
 
     /* Welcome banner: warm cream card with ingredients "flying" on the right */
@@ -170,10 +164,10 @@ st.markdown("""
         justify-content: space-between;
         background: #F4EEE3;
         border-radius: 28px;
-        padding: 30px 32px;
+        padding: 24px 30px;
         margin-bottom: 18px;
         overflow: hidden;
-        min-height: 190px;
+        min-height: 160px;
     }
     .hero-brand {
         font-size: 0.85rem;
@@ -182,7 +176,7 @@ st.markdown("""
         letter-spacing: 0.3px;
     }
     .hero-title {
-        font-size: 2.1rem;
+        font-size: 1.9rem;
         font-weight: 800;
         letter-spacing: -1px;
         line-height: 1.12;
@@ -207,7 +201,8 @@ st.markdown("""
     .hero-food {
         position: relative;
         width: 210px;
-        height: 170px;
+        height: 160px;
+        transform: scale(0.9);
         flex-shrink: 0;
     }
     /* Big soft green circle behind the food */
@@ -246,8 +241,8 @@ st.markdown("""
 
     /* Fridge: picture of the ingredient in a soft square */
     .ing-thumb {
-        width: 52px;
-        height: 52px;
+        width: 44px;
+        height: 44px;
         object-fit: contain !important;
         background: #F3F5F1;
         border-radius: 14px;
@@ -259,21 +254,14 @@ st.markdown("""
         color: #22302A;
         line-height: 1.2;
     }
-    .ing-status {
-        font-size: 0.8rem;
-        font-weight: 600;
-    }
-    .ing-status-urgent { color: #B5573B; }
-    .ing-status-soon   { color: #B9892F; }
-    .ing-status-fresh  { color: #5E8C6A; }
 
     /* Fridge: if there is no picture we show the first letter instead */
     .ing-thumb-letter {
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 52px;
-        height: 52px;
+        width: 44px;
+        height: 44px;
         border-radius: 14px;
         background: #DCE7DA;
         color: #315B45;
@@ -345,11 +333,7 @@ st.markdown("""
 
     /* Fridge: "Cook these first" with one small tile per ingredient */
     .tip-box {
-        background: white;
-        border: 1px solid #E6E1D6;
-        border-radius: 20px;
-        padding: 18px 20px 20px 20px;
-        margin: 14px 0 4px 0;
+        margin: 26px 0 6px 0;
     }
     .tip-head {
         display: flex;
@@ -357,7 +341,7 @@ st.markdown("""
         justify-content: space-between;
         gap: 10px;
         flex-wrap: wrap;
-        margin-bottom: 14px;
+        margin-bottom: 10px;
     }
     .tip-title {
         font-size: 1.1rem;
@@ -374,15 +358,15 @@ st.markdown("""
         overflow-x: auto;
     }
     .tip-tile {
-        flex: 0 0 120px;
+        flex: 0 0 108px;
         background: #F4EEE3;
         border-radius: 16px;
-        padding: 14px 10px 12px 10px;
+        padding: 12px 8px 10px 8px;
         text-align: center;
     }
     .tip-tile img, .tip-tile .letter {
-        width: 64px;
-        height: 64px;
+        width: 52px;
+        height: 52px;
         object-fit: contain !important;
         margin: 0 auto 8px auto;
         display: block;
@@ -477,11 +461,6 @@ st.markdown("""
         background: #E4ECE3 !important; border-color: #5E8C6A !important; color: #3F6B4C !important;
     }
 
-    /* Summary pills: small icon on top */
-    .pill .pill-icon {
-        float: right;
-        font-size: 1.2rem;
-    }
 
     /* Fridge: group titles */
     .status-header {
@@ -880,11 +859,8 @@ def show_fridge_tab():
         show_pantry(ingredient_options)
         return
 
-    # Three summary cards: one per status
-    cards_html = ""
-    for status in ("urgent", "soon", "fresh"):
-        cards_html += summary_card_html(status, fridge.get_by_status(status), len(fridge))
-    st.markdown(f'<div class="fridge-summary">{cards_html}</div>', unsafe_allow_html=True)
+    # Overview: how much of the fridge is in each group
+    st.markdown(overview_html(fridge), unsafe_allow_html=True)
 
     # Card with the things that should be cooked first, one tile each
     to_rescue = fridge.get_by_status("urgent", "soon")
@@ -926,11 +902,8 @@ def show_fridge_tab():
                 with col_img:
                     st.markdown(ingredient_thumb_html(ing.name), unsafe_allow_html=True)
                 with col_name:
-                    st.markdown(
-                        f'<div class="ing-name">{ing.name.capitalize()}</div>'
-                        f'<div class="ing-status ing-status-{status}">{STATUS_LABELS[status]}</div>',
-                        unsafe_allow_html=True,
-                    )
+                    st.markdown(f'<div class="ing-name">{ing.name.capitalize()}</div>',
+                                unsafe_allow_html=True)
                 with col_status:
                     new_status = st.segmented_control(
                         "status", list(VALID_STATUSES)[::-1], default=ing.status,
@@ -961,17 +934,20 @@ def pantry_chip_html(name):
     return f'<span class="pantry-chip">{picture}{name.capitalize()}</span>'
 
 
-def summary_card_html(status, items, total):
-    """One of the three cards on top: number, label and a bar that shows
-    how much of the fridge is in this group."""
-    percent = round(len(items) / total * 100) if total > 0 else 0
-    return (
-        f'<div class="pill pill-{status}">'
-        f'<b>{len(items)}</b>'
-        f'<div class="pill-label">{STATUS_LABELS[status]}</div>'
-        f'<div class="pill-bar"><div style="width: {percent}%"></div></div>'
-        f'</div>'
-    )
+def overview_html(fridge):
+    """One bar split in three colours and the numbers below it.
+    Every part of the bar is as wide as its share of the fridge."""
+    counts = fridge.status_counts()
+    bar = ""
+    legend = ""
+    for status in ("urgent", "soon", "fresh"):
+        if counts[status] > 0:
+            percent = counts[status] / len(fridge) * 100
+            bar += f'<div class="{status}" style="width: {percent}%"></div>'
+        legend += (f'<span><span class="dot dot-{status}"></span>'
+                   f'<b>{counts[status]}</b>{STATUS_LABELS[status]}</span>')
+    return (f'<div class="overview"><div class="overview-bar">{bar}</div>'
+            f'<div class="overview-legend">{legend}</div></div>')
 
 
 def show_pantry(ingredient_options):
