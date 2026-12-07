@@ -122,20 +122,26 @@ st.markdown("""
         gap: 8px;
         margin: 6px 0 4px 0;
     }
+    /* Colours for the three statuses (used everywhere in the fridge):
+       terracotta = use now, ochre = use soon, sage green = fresh */
     .pill {
         flex: 1;
-        border-radius: 14px;
-        padding: 10px 14px;
+        background: white;
+        border: 1px solid #E6E1D6;
+        border-radius: 16px;
+        padding: 12px 16px;
         font-size: 0.85rem;
+        color: #6F786C;
     }
     .pill b {
         display: block;
-        font-size: 1.4rem;
+        font-size: 1.6rem;
         font-weight: 800;
+        line-height: 1.1;
     }
-    .pill-urgent { background: #FBE7E4; color: #A93226; }
-    .pill-soon   { background: #FDF3D8; color: #8A6512; }
-    .pill-fresh  { background: #E8EFE7; color: #2B4A39; }
+    .pill-urgent b { color: #B5573B; }
+    .pill-soon b   { color: #B9892F; }
+    .pill-fresh b  { color: #5E8C6A; }
 
 
     /* Welcome banner: warm cream card with ingredients "flying" on the right */
@@ -239,9 +245,9 @@ st.markdown("""
         font-size: 0.8rem;
         font-weight: 600;
     }
-    .ing-status-urgent { color: #A93226; }
-    .ing-status-soon   { color: #8A6512; }
-    .ing-status-fresh  { color: #2B4A39; }
+    .ing-status-urgent { color: #B5573B; }
+    .ing-status-soon   { color: #B9892F; }
+    .ing-status-fresh  { color: #5E8C6A; }
 
     /* Fridge: if there is no picture we show the first letter instead */
     .ing-thumb-letter {
@@ -263,16 +269,72 @@ st.markdown("""
         color: #5E5240;
     }
 
+    /* Pantry: a cream card like the banner on top */
+    .st-key-pantry-box {
+        background: #F4EEE3;
+        border: none !important;
+        border-radius: 20px;
+        padding: 20px 22px !important;
+        margin-top: 22px;
+    }
+    .pantry-title {
+        font-size: 1.15rem;
+        font-weight: 800;
+        color: #22302A;
+    }
+    .pantry-text {
+        font-size: 0.88rem;
+        color: #6F6656;
+        margin: 2px 0 12px 0;
+    }
+    .pantry-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+    .pantry-chip {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: white;
+        border-radius: 999px;
+        padding: 4px 12px 4px 4px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: #22302A;
+    }
+    .pantry-chip img, .pantry-chip .letter {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        object-fit: contain;
+        background: #F3F5F1;
+    }
+    .pantry-chip .letter {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #DCE7DA;
+        color: #315B45;
+        font-weight: 800;
+        font-size: 0.8rem;
+    }
+    .st-key-pantry-box button {
+        background: white;
+        border: none;
+    }
+
     /* Fridge: tip box when something has to be used soon */
     .tip-box {
         display: flex;
         gap: 14px;
         align-items: center;
-        background: #FDF3D8;
+        background: #F4EEE3;
         border-radius: 16px;
         padding: 14px 18px;
         margin: 14px 0 4px 0;
-        color: #5E4610;
+        color: #4A4033;
         font-size: 0.93rem;
     }
     .tip-box .tip-icon {
@@ -301,13 +363,13 @@ st.markdown("""
     /* Fridge: the selected status button gets the colour of the card */
     [class*="st-key-fridge-"] button[aria-checked="true"] p { font-weight: 700; }
     [class*="st-key-fridge-urgent"] button[aria-checked="true"] {
-        background: #FBE7E4 !important; border-color: #D9534F !important; color: #A93226 !important;
+        background: #F6E6DE !important; border-color: #B5573B !important; color: #B5573B !important;
     }
     [class*="st-key-fridge-soon"] button[aria-checked="true"] {
-        background: #FDF3D8 !important; border-color: #E8B13A !important; color: #8A6512 !important;
+        background: #F5ECD9 !important; border-color: #B9892F !important; color: #94701F !important;
     }
     [class*="st-key-fridge-fresh"] button[aria-checked="true"] {
-        background: #E8EFE7 !important; border-color: #5E9C6E !important; color: #2B4A39 !important;
+        background: #E4ECE3 !important; border-color: #5E8C6A !important; color: #3F6B4C !important;
     }
 
     /* Summary pills: small icon on top */
@@ -334,9 +396,9 @@ st.markdown("""
     [class*="st-key-fridge-"] [data-testid="stMarkdownContainer"] {
         margin-bottom: 0 !important;
     }
-    [class*="st-key-fridge-urgent"] { border-left: 5px solid #D9534F !important; }
-    [class*="st-key-fridge-soon"]   { border-left: 5px solid #E8B13A !important; }
-    [class*="st-key-fridge-fresh"]  { border-left: 5px solid #5E9C6E !important; }
+    [class*="st-key-fridge-urgent"] { border-left: 5px solid #B5573B !important; }
+    [class*="st-key-fridge-soon"]   { border-left: 5px solid #B9892F !important; }
+    [class*="st-key-fridge-fresh"]  { border-left: 5px solid #5E8C6A !important; }
 
     /* Rounded pictures, like in food apps */
     [data-testid="stImage"] img {
@@ -389,8 +451,8 @@ st.markdown("""
         color: #22302A;
     }
     .info-needs {
-        background: #FBEFE3;
-        color: #8A4B22;
+        background: #F6E6DE;
+        color: #8E4630;
     }
 
     /* Progress: number cards */
@@ -737,8 +799,8 @@ def show_fridge_tab():
         if not items:
             continue
 
-        st.markdown(f'<div class="status-header">{STATUS_ICONS[status]} {STATUS_LABELS[status]}'
-                    f' ({len(items)})</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="status-header">{STATUS_LABELS[status]}</div>',
+                    unsafe_allow_html=True)
 
         for ing in items:
             # The key gives the card a CSS class, so it gets a coloured border
@@ -775,23 +837,42 @@ def show_fridge_tab():
     show_pantry(ingredient_options)
 
 
+def pantry_chip_html(name):
+    """A small round chip with the picture (or first letter) and the name."""
+    if cached_has_picture(name):
+        picture = f'<img src="{ingredient_image_url(name)}">'
+    else:
+        picture = f'<span class="letter">{name[0].upper()}</span>'
+    return f'<span class="pantry-chip">{picture}{name.capitalize()}</span>'
+
+
 def show_pantry(ingredient_options):
     """Things like sugar or flour: you have them, but not in the fridge.
     They never go on the shopping list."""
     pantry = get_pantry()
 
-    st.markdown('<div class="sub-title">🫙 My pantry</div>', unsafe_allow_html=True)
-    st.caption("Things you have at home that don't go bad quickly. "
-               "They never end up on your shopping list.")
+    with st.container(key="pantry-box"):
+        st.markdown(
+            '<div class="pantry-title">My pantry</div>'
+            '<div class="pantry-text">Things you have at home that don\'t go bad quickly, '
+            'like sugar, flour or oil. They never end up on your shopping list.</div>',
+            unsafe_allow_html=True,
+        )
 
-    # All ingredients plus the ones already in the pantry, without duplicates
-    options = sorted(set(ingredient_options) | pantry)
-    chosen = st.multiselect("My pantry", options, default=sorted(pantry),
-                            placeholder="Add sugar, flour, oil…",
-                            label_visibility="collapsed")
-    if set(chosen) != pantry:
-        save_pantry(set(chosen))
-        st.rerun()
+        if pantry:
+            chips = ""
+            for name in sorted(pantry):
+                chips += pantry_chip_html(name)
+            st.markdown(f'<div class="pantry-chips">{chips}</div>', unsafe_allow_html=True)
+
+        # All ingredients plus the ones already in the pantry, without duplicates
+        options = sorted(set(ingredient_options) | pantry)
+        with st.popover("Edit pantry", icon=":material/edit:"):
+            chosen = st.multiselect("Add or remove things", options, default=sorted(pantry),
+                                    placeholder="Add sugar, flour, oil…")
+            if set(chosen) != pantry:
+                save_pantry(set(chosen))
+                st.rerun()
 
 
 # Tab 2: Cook
