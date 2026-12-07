@@ -329,6 +329,11 @@ st.markdown("""
         background: white;
         gap: 0;
     }
+    /* Streamlit puts a negative margin under every text block. In the
+       cards this pushed the picture down, so we remove it there. */
+    [class*="st-key-fridge-"] [data-testid="stMarkdownContainer"] {
+        margin-bottom: 0 !important;
+    }
     [class*="st-key-fridge-urgent"] { border-left: 5px solid #D9534F !important; }
     [class*="st-key-fridge-soon"]   { border-left: 5px solid #E8B13A !important; }
     [class*="st-key-fridge-fresh"]  { border-left: 5px solid #5E9C6E !important; }
@@ -940,7 +945,8 @@ def show_recipe_card(recipe, rescued_set, available_set, missing_set, total_coun
         show_ingredients_and_steps(recipe)
 
     if missing_set:
-        with st.expander(f"Shopping list ({len(missing_set)} items)"):
+        word = "item" if len(missing_set) == 1 else "items"
+        with st.expander(f"Shopping list ({len(missing_set)} {word})"):
             show_shopping_qr(recipe, missing_set)
 
     col_btn1, col_btn2 = st.columns(2)
@@ -967,6 +973,9 @@ def show_have_at_home(recipe, missing_set):
         if st.button("Add to my pantry", type="primary", width="stretch",
                      disabled=not chosen, key=f"pantry_btn_{recipe['id']}"):
             save_pantry(get_pantry() | set(chosen))
+            # The order of the recipes changes now, so we remember
+            # this recipe to show it again after the rerun
+            st.session_state.keep_recipe = recipe["id"]
             st.rerun()
 
 
@@ -1058,6 +1067,13 @@ def show_cook_tab():
 
         # These recipes already have all details, so we can rank them directly
         ranked = rank_recipes(country_recipes, fridge, get_pantry())
+
+    # After adding something to the pantry we stay on the same recipe
+    if "keep_recipe" in st.session_state:
+        for position, result in enumerate(ranked):
+            if result[0]["id"] == st.session_state.keep_recipe:
+                st.session_state.recipe_index = position
+        del st.session_state.keep_recipe
 
     idx = st.session_state.recipe_index % len(ranked)
     recipe, rescued_set, available_set, missing_set = ranked[idx]
@@ -1185,10 +1201,10 @@ for name in ["avocado", "tomato", "lemon", "broccoli", "carrots", "basil"]:
 
 st.markdown(
     '<div class="hero"><div>'
-    '<div class="hero-brand">🧊 FridgeQuest</div>'
+    '<div class="hero-brand">FridgeQuest</div>'
     '<div class="hero-title">Cook what you have,<br><span>before it\'s gone.</span></div>'
-    '<div class="hero-chips"><span>♻️ Rescue food</span><span>🌍 63 countries</span>'
-    '<span>🛂 Collect stamps</span></div>'
+    '<div class="hero-chips"><span>Rescue food</span><span>63 countries</span>'
+    '<span>Collect stamps</span></div>'
     f'</div><div class="hero-food">{hero_pictures}</div></div>',
     unsafe_allow_html=True,
 )
