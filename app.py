@@ -133,13 +133,8 @@ st.markdown("""
         font-size: 0.85rem;
         color: #6F786C;
     }
-    .pill-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        min-height: 40px;
-    }
     .pill b {
+        display: block;
         font-size: 1.8rem;
         font-weight: 800;
         line-height: 1;
@@ -150,32 +145,6 @@ st.markdown("""
     .pill-label {
         font-weight: 600;
         margin: 6px 0 10px 0;
-    }
-    /* Small round pictures of the items, a bit on top of each other */
-    .pill-faces {
-        display: flex;
-    }
-    .pill-faces .face {
-        width: 36px;
-        height: 36px;
-        flex-shrink: 0;
-        padding: 4px;
-        border-radius: 50%;
-        border: 2px solid white;
-        background: #F4EEE3;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-        object-fit: contain !important;
-        margin-left: -9px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 0.72rem;
-        font-weight: 800;
-        color: #315B45;
-    }
-    .pill-faces .more {
-        background: #EEF1EC;
-        color: #6F786C;
     }
     /* Bar: how much of the fridge is in this group */
     .pill-bar {
@@ -447,6 +416,35 @@ st.markdown("""
     }
     .tip-status-urgent { background: #B5573B; }
     .tip-status-soon   { background: #B9892F; }
+
+    /* Cook: how many recipes were found */
+    .result-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        background: #F4EEE3;
+        border-radius: 14px;
+        padding: 10px 16px;
+        margin: 4px 0 16px 0;
+        color: #4A4033;
+        font-size: 0.92rem;
+    }
+    .result-bar b {
+        font-size: 1.3rem;
+        font-weight: 800;
+        color: #315B45;
+        margin-right: 4px;
+    }
+    .result-note {
+        background: white;
+        border-radius: 999px;
+        padding: 3px 12px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #6F6656;
+    }
 
     /* Fridge: empty state */
     .empty-box {
@@ -964,21 +962,12 @@ def pantry_chip_html(name):
 
 
 def summary_card_html(status, items, total):
-    """One of the three cards on top: number, label, small pictures of
-    the items and a bar that shows how much of the fridge they are."""
-    faces = ""
-    for ing in items[:3]:
-        if cached_has_picture(ing.name):
-            faces += f'<img class="face" src="{ingredient_image_url(ing.name)}">'
-        else:
-            faces += f'<span class="face">{ing.name[0].upper()}</span>'
-    if len(items) > 3:
-        faces += f'<span class="face more">+{len(items) - 3}</span>'
-
+    """One of the three cards on top: number, label and a bar that shows
+    how much of the fridge is in this group."""
     percent = round(len(items) / total * 100) if total > 0 else 0
     return (
         f'<div class="pill pill-{status}">'
-        f'<div class="pill-top"><b>{len(items)}</b><div class="pill-faces">{faces}</div></div>'
+        f'<b>{len(items)}</b>'
         f'<div class="pill-label">{STATUS_LABELS[status]}</div>'
         f'<div class="pill-bar"><div style="width: {percent}%"></div></div>'
         f'</div>'
@@ -1200,6 +1189,12 @@ def show_have_at_home(recipe, missing_set):
             st.rerun()
 
 
+def result_bar_html(number, text, note):
+    """Bar above the recipe: big number, short text and a small note."""
+    return (f'<div class="result-bar"><span><b>{number}</b>{text}</span>'
+            f'<span class="result-note">{note}</span></div>')
+
+
 def reset_recipe_index():
     """Start again with the first recipe (e.g. when another country is chosen)."""
     st.session_state.recipe_index = 0
@@ -1242,8 +1237,8 @@ def show_cook_tab():
             st.info("No recipe uses your ingredients yet. Try adding more to your fridge.")
             return
 
-        st.caption(f"{len(ranked)} recipes use something from your fridge. "
-                   "The ones that save food first are shown first.")
+        st.markdown(result_bar_html(len(ranked), "recipes use something from your fridge",
+                                    "Saves food first"), unsafe_allow_html=True)
     else:
         try:
             all_recipes = cached_all_recipes()
@@ -1284,7 +1279,9 @@ def show_cook_tab():
 
         chosen_country = countries[labels.index(chosen_label)]
         country_recipes = recipes_from_country(all_recipes, chosen_country)
-        st.caption(f"{len(country_recipes)} dishes from {chosen_country}")
+        st.markdown(result_bar_html(len(country_recipes),
+                                    f"dishes from {flag_for(chosen_country)} {chosen_country}",
+                                    "Best match first"), unsafe_allow_html=True)
 
         # These recipes already have all details, so we can rank them directly
         ranked = rank_recipes(country_recipes, fridge, get_pantry())
