@@ -70,6 +70,34 @@ def rescue_suggestions(recipes, fridge, pantry=None):
     return suggestions
 
 
+def take_turns(suggestions):
+    """Mix the suggestions so the next recipe rescues something else.
+
+    Without this, "Show another" often shows five recipes in a row for
+    the same ingredient. We put the recipes in groups (one group per
+    rescued ingredient) and then take one recipe from each group in turn.
+    Recipes that rescue nothing stay at the end.
+    """
+    groups = {}
+    rest = []
+    for result in suggestions:
+        rescued = result[1]
+        if not rescued:
+            rest.append(result)
+            continue
+        key = ", ".join(sorted(rescued))
+        if key not in groups:
+            groups[key] = []
+        groups[key].append(result)
+
+    mixed = []
+    while len(mixed) < len(suggestions) - len(rest):
+        for key in groups:
+            if groups[key]:
+                mixed.append(groups[key].pop(0))
+    return mixed + rest
+
+
 # Countries and passport
 
 def countries_with_recipes(recipes):
