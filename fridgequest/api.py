@@ -11,7 +11,11 @@ import urllib3.util.connection
 BASE_URL = "https://www.themealdb.com/api/json/v1/1"
 
 # The API was very slow for us over IPv6, so we tell requests to use IPv4 only.
-urllib3.util.connection.allowed_gai_family = lambda: socket.AF_INET
+def use_ipv4():
+    return socket.AF_INET
+
+
+urllib3.util.connection.allowed_gai_family = use_ipv4
 
 
 def get_json(path, params):

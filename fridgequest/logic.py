@@ -31,6 +31,12 @@ def compute_rescue(recipe_ingredients, fridge_names, urgent_or_soon):
     return rescued, available, missing
 
 
+def sort_key(result):
+    """Many rescued first (minus = biggest first), then few missing."""
+    recipe, rescued, available, missing = result
+    return (-len(rescued), len(missing))
+
+
 def rank_recipes(recipes, fridge):
     """Sort recipes: most rescued ingredients first, then fewest missing.
 
@@ -46,8 +52,7 @@ def rank_recipes(recipes, fridge):
         )
         results.append((recipe, rescued, available, missing))
 
-    # Sort by: many rescued (minus = biggest first), then few missing
-    results.sort(key=lambda result: (-len(result[1]), len(result[3])))
+    results.sort(key=sort_key)
     return results
 
 
