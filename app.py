@@ -774,10 +774,26 @@ def flag_for(area):
     return COUNTRY_FLAGS.get(area, "🌍")
 
 
+def running_online():
+    """True on Streamlit Cloud, False on my own computer."""
+    url = st.context.url or ""
+    return "localhost" not in url and "127.0.0.1" not in url
+
+
+def save_all():
+    """Save the data in the JSON file, but only on my own computer.
+
+    Online every visitor keeps their data only in st.session_state,
+    so people don't overwrite each other's fridge.
+    """
+    if not running_online():
+        save_data(st.session_state.data)
+
+
 def save_fridge(fridge):
     data = st.session_state.data
     data["fridge"] = fridge.to_list()
-    save_data(data)
+    save_all()
 
 
 # Cached API wrappers
@@ -812,7 +828,7 @@ def get_pantry():
 def save_pantry(pantry):
     data = st.session_state.data
     data["pantry"] = sorted(pantry)
-    save_data(data)
+    save_all()
 
 
 # Tab 1: Fridge
