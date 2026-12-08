@@ -4,6 +4,13 @@ FridgeQuest is a small Python app that helps you cook with the food in your frid
 
 **Try it online: [fridgequest.streamlit.app](https://fridgequest.streamlit.app)**
 
+> **If the app is sleeping:** the free Streamlit Cloud puts apps to sleep when nobody uses them for a while. If you see the message *"This app has gone to sleep due to inactivity"*:
+> 1. Click the button **"Yes, get this app back up!"**
+> 2. Wait about one minute while the app starts again.
+> 3. The app opens by itself. The first time, loading the recipes can take a few more seconds.
+>
+> Online, every visitor has their own fridge for as long as the page is open. Reloading the page starts again with the example fridge.
+
 All recipes come from the free [TheMealDB API](https://www.themealdb.com/api.php) (about 790 recipes from 60+ countries).
 
 This project was made for the course Programmierung (PRO) at FH Technikum Wien.
