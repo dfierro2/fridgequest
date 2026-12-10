@@ -1163,10 +1163,12 @@ def show_recipe_card(recipe, rescued_set, available_set, missing_set, total_coun
                 st.session_state.recipe_index += 1
                 st.rerun()
 
-    # The message is shown below the buttons, over the full width
     if cooked:
         is_new = record_meal(recipe, rescued_set, available_set)
-        st.markdown(cooked_message_html(rescued_set, is_new, area), unsafe_allow_html=True)
+        # Remember the message and draw the page again, so the fridge and
+        # the progress tab already show the change
+        st.session_state.cooked_message = cooked_message_html(rescued_set, is_new, area)
+        st.rerun()
 
 
 def show_have_at_home(recipe, missing_set):
@@ -1210,6 +1212,11 @@ def show_cook_tab():
 
     st.markdown('<div class="section-title">What shall we cook?</div>',
                 unsafe_allow_html=True)
+
+    # Message from the last "I cooked this!" (shown once)
+    if "cooked_message" in st.session_state:
+        st.markdown(st.session_state.cooked_message, unsafe_allow_html=True)
+        del st.session_state.cooked_message
 
     mode = st.radio("mode", ["Rescue", "Explore"], horizontal=True,
                     label_visibility="collapsed")
