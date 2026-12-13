@@ -159,9 +159,10 @@
 .hero-food img:nth-child(4) { width: 54px; left: 150px; top: 100px; transform: rotate(-10deg); }
 .hero-food img:nth-child(5) { width: 50px; left: 15px;  top: 110px; transform: rotate(14deg); }
 .hero-food img:nth-child(6) { width: 40px; left: 100px; top: 0;     transform: rotate(30deg); }
-/* On small screens there is no space for the pictures */
+/* On small screens the pictures go below the text */
 @media (max-width: 640px) {
-    .hero-food { display: none; }
+    .hero { flex-direction: column; align-items: flex-start; }
+    .hero-food { align-self: center; }
     .hero-title { font-size: 1.7rem; }
 }
 
