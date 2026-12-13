@@ -6,6 +6,7 @@ keep our data in st.session_state and use @st.cache_data, so the
 recipes are only downloaded once.
 """
 
+import os
 import random
 
 import streamlit as st
@@ -33,6 +34,9 @@ from fridgequest.qr_export import create_shopping_qr, shopping_list_text, get_ap
 
 st.set_page_config(page_title="FridgeQuest", page_icon="🧊", layout="centered")
 
+# style.css is in the same folder as this file
+STYLE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "style.css")
+
 
 # Shopping list page (opened from the QR code on the phone)
 
@@ -47,7 +51,7 @@ def app_url_for_phone():
     """Return the address the phone should open.
 
     st.context.url is the address in the browser right now.
-    Online (e.g. on Streamlit Cloud) we can use it directly.
+    Online (on Streamlit Cloud) we can use it directly.
     On "localhost" the phone can't reach it, so we use the
     computer's address in the Wi-Fi instead.
     """
@@ -66,666 +70,13 @@ if "list" in st.query_params:
     show_shopping_page(items)
     st.stop()
 
-# Custom CSS
+# Load the colors and the layout from style.css
 
-st.markdown("""
-<style>
-    /* Tabs: one big rounded bar, the active tab is filled green */
-    .stTabs [role="tablist"] {
-        display: flex;
-        gap: 4px;
-        background: #EEF1EC;
-        border-radius: 14px;
-        padding: 5px;
-        border: none;
-    }
-    .stTabs [role="tab"] {
-        flex: 1;
-        justify-content: center;
-        border-radius: 10px;
-        padding: 10px 0;
-        color: #5A6658;
-        border: none;
-    }
-    .stTabs [role="tab"] p {
-        font-size: 1rem;
-        font-weight: 600;
-    }
-    .stTabs [role="tab"][aria-selected="true"] {
-        background: #315B45;
-        color: white;
-    }
-    .stTabs [role="tab"][aria-selected="true"] p {
-        color: white;
-    }
-    /* Hide Streamlit's thin underline below the tabs */
-    .stTabs [role="tablist"]::after,
-    .stTabs .react-aria-SelectionIndicator {
-        display: none;
-    }
-
-    /* Section titles */
-    .section-title {
-        color: #22302A;
-        font-size: 1.5rem;
-        font-weight: 700;
-        letter-spacing: -0.5px;
-        margin: 18px 0 12px 0;
-    }
-    .sub-title {
-        color: #22302A;
-        font-size: 1.1rem;
-        font-weight: 700;
-        margin: 24px 0 8px 0;
-    }
-
-    /* Fridge: one small overview with a bar split in three colours:
-       terracotta = use now, ochre = use soon, sage green = fresh */
-    .overview {
-        margin: 18px 0 6px 0;
-    }
-    .overview-bar {
-        display: flex;
-        gap: 3px;
-        height: 10px;
-        border-radius: 999px;
-        overflow: hidden;
-        background: #F1EDE4;
-    }
-    .overview-bar .urgent { background: #B5573B; }
-    .overview-bar .soon   { background: #B9892F; }
-    .overview-bar .fresh  { background: #5E8C6A; }
-    .overview-legend {
-        display: flex;
-        gap: 22px;
-        margin-top: 10px;
-        font-size: 0.88rem;
-        color: #6F786C;
-    }
-    .overview-legend b {
-        font-size: 1.05rem;
-        color: #22302A;
-        margin-right: 3px;
-    }
-    .dot {
-        display: inline-block;
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-        margin-right: 6px;
-    }
-    .dot-urgent { background: #B5573B; }
-    .dot-soon   { background: #B9892F; }
-    .dot-fresh  { background: #5E8C6A; }
+with open(STYLE_FILE, encoding="utf-8") as file:
+    st.markdown(f"<style>{file.read()}</style>", unsafe_allow_html=True)
 
 
-    /* Welcome banner: warm cream card with ingredients "flying" on the right */
-    .hero {
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        background: #F4EEE3;
-        border-radius: 28px;
-        padding: 24px 30px;
-        margin-bottom: 18px;
-        overflow: hidden;
-        min-height: 160px;
-    }
-    .hero-brand {
-        font-size: 0.85rem;
-        font-weight: 700;
-        color: #315B45;
-        letter-spacing: 0.3px;
-    }
-    .hero-title {
-        font-size: 1.9rem;
-        font-weight: 800;
-        letter-spacing: -1px;
-        line-height: 1.12;
-        color: #22302A;
-        margin: 8px 0 14px 0;
-    }
-    /* Marker effect under the second line */
-    .hero-title span {
-        color: #315B45;
-        background: linear-gradient(transparent 62%, #F6D58A 62%);
-    }
-    .hero-chips span {
-        display: inline-block;
-        background: white;
-        border-radius: 999px;
-        padding: 5px 12px;
-        margin: 0 6px 6px 0;
-        font-size: 0.8rem;
-        font-weight: 600;
-        color: #4A5A4F;
-    }
-    .hero-food {
-        position: relative;
-        width: 210px;
-        height: 160px;
-        transform: scale(0.9);
-        flex-shrink: 0;
-    }
-    /* Big soft green circle behind the food */
-    .hero-food::before {
-        content: "";
-        position: absolute;
-        left: 20px;
-        top: 5px;
-        width: 165px;
-        height: 165px;
-        border-radius: 50%;
-        background: #DCE7DA;
-    }
-    .hero-food img {
-        position: absolute;
-        filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.18));
-    }
-    .hero-food img:nth-child(1) { width: 92px; left: 60px;  top: 40px; }
-    .hero-food img:nth-child(2) { width: 62px; left: 5px;   top: 20px;  transform: rotate(-18deg); }
-    .hero-food img:nth-child(3) { width: 58px; left: 140px; top: 10px;  transform: rotate(20deg); }
-    .hero-food img:nth-child(4) { width: 54px; left: 150px; top: 100px; transform: rotate(-10deg); }
-    .hero-food img:nth-child(5) { width: 50px; left: 15px;  top: 110px; transform: rotate(14deg); }
-    .hero-food img:nth-child(6) { width: 40px; left: 100px; top: 0;     transform: rotate(30deg); }
-    /* On small screens there is no space for the pictures */
-    @media (max-width: 640px) {
-        .hero-food { display: none; }
-        .hero-title { font-size: 1.7rem; }
-    }
-
-    /* Section titles with a small text below */
-    .section-text {
-        color: #6F786C;
-        font-size: 0.95rem;
-        margin: -8px 0 14px 0;
-    }
-
-    /* Fridge: picture of the ingredient in a soft square */
-    .ing-thumb {
-        width: 44px;
-        height: 44px;
-        object-fit: contain !important;
-        background: #F3F5F1;
-        border-radius: 14px;
-        padding: 6px;
-    }
-    .ing-name {
-        font-weight: 700;
-        font-size: 1.02rem;
-        color: #22302A;
-        line-height: 1.2;
-    }
-
-    /* Fridge: if there is no picture we show the first letter instead */
-    .ing-thumb-letter {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 44px;
-        height: 44px;
-        border-radius: 14px;
-        background: #DCE7DA;
-        color: #315B45;
-        font-size: 1.4rem;
-        font-weight: 800;
-    }
-
-    /* Recipe card: things from the pantry */
-    .info-pantry {
-        background: #F4EEE3;
-        color: #5E5240;
-    }
-
-    /* Pantry: a cream card like the banner on top */
-    .st-key-pantry-box {
-        background: #F4EEE3;
-        border: none !important;
-        border-radius: 20px;
-        padding: 20px 22px !important;
-        margin-top: 22px;
-    }
-    .pantry-title {
-        font-size: 1.15rem;
-        font-weight: 800;
-        color: #22302A;
-    }
-    .pantry-text {
-        font-size: 0.88rem;
-        color: #6F6656;
-        margin: 2px 0 12px 0;
-    }
-    .pantry-chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-bottom: 6px;
-    }
-    .pantry-chip {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        background: white;
-        border-radius: 999px;
-        padding: 4px 12px 4px 4px;
-        font-size: 0.88rem;
-        font-weight: 600;
-        color: #22302A;
-    }
-    .pantry-chip img, .pantry-chip .letter {
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        object-fit: contain;
-        background: #F3F5F1;
-    }
-    .pantry-chip .letter {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #DCE7DA;
-        color: #315B45;
-        font-weight: 800;
-        font-size: 0.8rem;
-    }
-    .st-key-pantry-box button {
-        background: white;
-        border: none;
-    }
-
-    /* Fridge: "Cook these first" with one small tile per ingredient */
-    .tip-box {
-        margin: 26px 0 6px 0;
-    }
-    .tip-head {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 10px;
-        flex-wrap: wrap;
-        margin-bottom: 10px;
-    }
-    .tip-title {
-        font-size: 1.1rem;
-        font-weight: 800;
-        color: #22302A;
-    }
-    .tip-text {
-        font-size: 0.85rem;
-        color: #6F786C;
-    }
-    .tip-tiles {
-        display: flex;
-        gap: 10px;
-        overflow-x: auto;
-    }
-    .tip-tile {
-        flex: 0 0 108px;
-        background: #F4EEE3;
-        border-radius: 16px;
-        padding: 12px 8px 10px 8px;
-        text-align: center;
-    }
-    .tip-tile img, .tip-tile .letter {
-        width: 52px;
-        height: 52px;
-        object-fit: contain !important;
-        margin: 0 auto 8px auto;
-        display: block;
-        filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.12));
-    }
-    .tip-tile .letter {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 50%;
-        background: #DCE7DA;
-        color: #315B45;
-        font-size: 1.5rem;
-        font-weight: 800;
-        filter: none;
-    }
-    .tip-name {
-        font-size: 0.88rem;
-        font-weight: 700;
-        color: #22302A;
-        line-height: 1.2;
-    }
-    .tip-status {
-        display: inline-block;
-        margin-top: 6px;
-        border-radius: 999px;
-        padding: 2px 9px;
-        font-size: 0.72rem;
-        font-weight: 700;
-        color: white;
-    }
-    .tip-status-urgent { background: #B5573B; }
-    .tip-status-soon   { background: #B9892F; }
-
-    /* Cook: how many recipes were found */
-    .result-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        flex-wrap: wrap;
-        background: #F4EEE3;
-        border-radius: 14px;
-        padding: 10px 16px;
-        margin: 4px 0 16px 0;
-        color: #4A4033;
-        font-size: 0.92rem;
-    }
-    .result-bar b {
-        font-size: 1.3rem;
-        font-weight: 800;
-        color: #315B45;
-        margin-right: 4px;
-    }
-    .result-note {
-        background: white;
-        border-radius: 999px;
-        padding: 3px 12px;
-        font-size: 0.78rem;
-        font-weight: 600;
-        color: #6F6656;
-    }
-
-    /* Fridge: empty state */
-    .empty-box {
-        text-align: center;
-        background: white;
-        border: 2px dashed #D5DDD3;
-        border-radius: 20px;
-        padding: 30px 20px;
-        color: #6F786C;
-    }
-    .empty-box .big {
-        font-size: 2.6rem;
-    }
-    .empty-box b {
-        display: block;
-        color: #22302A;
-        font-size: 1.1rem;
-        margin: 6px 0 4px 0;
-    }
-
-    /* Fridge: the selected status button gets the colour of the card */
-    [class*="st-key-fridge-"] button[aria-checked="true"] p { font-weight: 700; }
-    [class*="st-key-fridge-urgent"] button[aria-checked="true"] {
-        background: #F6E6DE !important; border-color: #B5573B !important; color: #B5573B !important;
-    }
-    [class*="st-key-fridge-soon"] button[aria-checked="true"] {
-        background: #F5ECD9 !important; border-color: #B9892F !important; color: #94701F !important;
-    }
-    [class*="st-key-fridge-fresh"] button[aria-checked="true"] {
-        background: #E4ECE3 !important; border-color: #5E8C6A !important; color: #3F6B4C !important;
-    }
-
-
-    /* Fridge: group titles */
-    .status-header {
-        font-weight: 700;
-        font-size: 0.95rem;
-        color: #6F786C;
-        margin: 18px 0 6px 0;
-    }
-
-    /* Fridge: every ingredient card gets a coloured border on the left */
-    [class*="st-key-fridge-"] {
-        background: white;
-        gap: 0;
-    }
-    /* Streamlit puts a negative margin under every text block. In the
-       cards this pushed the picture down, so we remove it there. */
-    [class*="st-key-fridge-"] [data-testid="stMarkdownContainer"] {
-        margin-bottom: 0 !important;
-    }
-    [class*="st-key-fridge-urgent"] { border-left: 5px solid #B5573B !important; }
-    [class*="st-key-fridge-soon"]   { border-left: 5px solid #B9892F !important; }
-    [class*="st-key-fridge-fresh"]  { border-left: 5px solid #5E8C6A !important; }
-
-    /* Rounded pictures, like in food apps */
-    [data-testid="stImage"] img {
-        border-radius: 18px;
-    }
-
-    /* Recipe picture: the API pictures are square, so we show them square
-       and nothing gets cut off */
-    .recipe-hero {
-        width: 100%;
-        height: auto;
-        aspect-ratio: 1 / 1;
-        object-fit: cover !important;   /* Streamlit sets "scale-down" */
-        border-radius: 18px;
-        margin-bottom: 14px;
-    }
-
-    /* Recipe card */
-    .recipe-title {
-        font-size: 1.7rem;
-        font-weight: 800;
-        line-height: 1.2;
-        letter-spacing: -0.5px;
-        color: #22302A;
-        margin: 0 0 4px 0;
-    }
-    .recipe-area {
-        font-size: 1rem;
-        color: #6F786C;
-        margin-bottom: 14px;
-    }
-    .info-box {
-        border-radius: 12px;
-        padding: 12px 16px;
-        font-size: 0.95rem;
-        margin-bottom: 8px;
-    }
-    .info-box b {
-        display: block;
-        font-size: 0.8rem;
-        margin-bottom: 2px;
-    }
-    .info-uses {
-        background: #E8EFE7;
-        color: #2B4A39;
-    }
-    .info-have {
-        background: white;
-        border: 1px solid #E6E8E1;
-        color: #22302A;
-    }
-    .info-needs {
-        background: #F6E6DE;
-        color: #8E4630;
-    }
-
-    /* Progress: number cards */
-    .metric-card {
-        background: white;
-        border: 1px solid #E6E8E1;
-        border-radius: 16px;
-        padding: 18px 16px;
-    }
-    .metric-value {
-        font-size: 2rem;
-        font-weight: 800;
-        color: #315B45;
-    }
-    .metric-label {
-        font-size: 0.85rem;
-        color: #6F786C;
-    }
-
-    /* Progress: highlights */
-    .highlight-card {
-        background: white;
-        border: 1px solid #E6E8E1;
-        border-radius: 16px;
-        padding: 6px 20px;
-    }
-    .highlight-row {
-        display: flex;
-        justify-content: space-between;
-        padding: 12px 0;
-    }
-    .highlight-row + .highlight-row {
-        border-top: 1px solid #E6E8E1;
-    }
-    .highlight-label {
-        color: #6F786C;
-    }
-    .highlight-value {
-        font-weight: 700;
-    }
-
-    /* Progress: passport stamps */
-    .passport-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-    }
-    .passport-cell {
-        background: white;
-        border: 1px solid #E6E8E1;
-        border-radius: 16px;
-        padding: 16px 8px 12px 8px;
-        text-align: center;
-        font-size: 0.9rem;
-        font-weight: 700;
-    }
-    .passport-cell .flag {
-        font-size: 2.2rem;
-        display: block;
-        line-height: 1;
-        margin-bottom: 8px;
-    }
-    .passport-cell .times {
-        display: block;
-        color: #6F786C;
-        font-size: 0.75rem;
-        font-weight: 500;
-        margin-top: 2px;
-    }
-
-    /* Ingredient list with amounts */
-    .ing-list {
-        margin: 4px 0 16px 0;
-    }
-    .ing-line {
-        display: flex;
-        justify-content: space-between;
-        padding: 8px 0;
-        border-bottom: 1px solid #EEF0EA;
-    }
-    .ing-line .amount {
-        color: #6F786C;
-    }
-    .ing-line.have {
-        color: #315B45;
-        font-weight: 600;
-    }
-
-    /* Numbered cooking steps */
-    .step {
-        display: flex;
-        gap: 14px;
-        margin-bottom: 14px;
-        line-height: 1.55;
-    }
-    .step-number {
-        flex-shrink: 0;
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        background: #315B45;
-        color: white;
-        font-weight: 700;
-        font-size: 0.85rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    /* Message after cooking */
-    .cooked-box {
-        background: white;
-        border: 1px solid #C9DAC6;
-        border-left: 5px solid #315B45;
-        border-radius: 14px;
-        padding: 14px 18px;
-        margin: 8px 0;
-    }
-    .cooked-title {
-        font-weight: 800;
-        font-size: 1.05rem;
-        color: #315B45;
-        margin-bottom: 6px;
-    }
-    .cooked-row {
-        display: flex;
-        justify-content: space-between;
-        padding: 6px 0;
-        border-top: 1px solid #EEF0EA;
-    }
-    .cooked-row span {
-        color: #6F786C;
-    }
-
-    /* Recently cooked cards */
-    .meal-card {
-        display: flex;
-        gap: 14px;
-        align-items: center;
-        background: white;
-        border: 1px solid #E6E8E1;
-        border-radius: 16px;
-        padding: 10px;
-        margin-bottom: 10px;
-    }
-    .meal-card img {
-        width: 72px;
-        height: 72px;
-        border-radius: 12px;
-        object-fit: cover !important;
-    }
-    .meal-name {
-        font-weight: 700;
-        line-height: 1.3;
-    }
-    .meal-meta {
-        color: #6F786C;
-        font-size: 0.85rem;
-        margin-top: 2px;
-    }
-    .chip-muted {
-        background: #F1EDE4 !important;
-        color: #6F6656 !important;
-    }
-    .chip {
-        display: inline-block;
-        background: #E8EFE7;
-        color: #315B45;
-        border-radius: 999px;
-        padding: 2px 10px;
-        font-size: 0.8rem;
-        font-weight: 600;
-        margin-top: 6px;
-    }
-
-    /* Buttons */
-    div.stButton > button {
-        border-radius: 12px;
-        font-weight: 600;
-        padding: 10px 16px;
-    }
-</style>
-""", unsafe_allow_html=True)
-
-
-# Session state initialisation
+# Start values. They are only set the first time a visitor opens the page.
 
 if "data" not in st.session_state:
     st.session_state.data = load_data()
@@ -739,7 +90,7 @@ if "recipe_index" not in st.session_state:
     st.session_state.recipe_index = 0
 
 
-# Constants
+# Fixed values
 
 STATUS_LABELS = {"urgent": "Use now", "soon": "Use soon", "fresh": "Fresh"}
 
@@ -796,14 +147,14 @@ def save_fridge(fridge):
     save_all()
 
 
-# Cached API wrappers
+# Cached functions: Streamlit remembers the result, so we ask the API only once
 
-@st.cache_data(show_spinner="Loading ingredients…")
+@st.cache_data(show_spinner="Loading ingredients...")
 def cached_ingredient_names():
     return list_ingredients()
 
 
-@st.cache_data(show_spinner="Loading all recipes (only the first time)…")
+@st.cache_data(show_spinner="Loading all recipes (only the first time)...")
 def cached_all_recipes():
     return get_all_recipes()
 
@@ -813,11 +164,12 @@ def cached_has_picture(name):
     return ingredient_has_picture(name)
 
 
-def ingredient_thumb_html(name):
-    """The picture of the ingredient, or its first letter if there is none."""
+def picture_html(name, picture_class="", letter_class="letter"):
+    """Return the picture of an ingredient, or its first letter if there is none.
+    The two classes are the names of the styles in style.css."""
     if cached_has_picture(name):
-        return f'<img class="ing-thumb" src="{ingredient_image_url(name)}">'
-    return f'<div class="ing-thumb-letter">{name[0].upper()}</div>'
+        return f'<img class="{picture_class}" src="{ingredient_image_url(name)}">'
+    return f'<span class="{letter_class}">{name[0].upper()}</span>'
 
 
 def get_pantry():
@@ -852,7 +204,7 @@ def show_fridge_tab():
         col_name, col_status, col_btn = st.columns([2.2, 1.3, 1], vertical_alignment="bottom")
         with col_name:
             chosen_name = st.selectbox("Add to your fridge", ingredient_options, index=None,
-                                       placeholder="Search an ingredient…",
+                                       placeholder="Search an ingredient...",
                                        key="add_ingredient_name")
         with col_status:
             chosen_status = st.selectbox("Status", list(VALID_STATUSES),
@@ -886,12 +238,8 @@ def show_fridge_tab():
     if to_rescue:
         tiles = ""
         for ing in to_rescue:
-            if cached_has_picture(ing.name):
-                picture = f'<img src="{ingredient_image_url(ing.name)}">'
-            else:
-                picture = f'<span class="letter">{ing.name[0].upper()}</span>'
             tiles += (
-                f'<div class="tip-tile">{picture}'
+                f'<div class="tip-tile">{picture_html(ing.name)}'
                 f'<div class="tip-name">{ing.name.capitalize()}</div>'
                 f'<span class="tip-status tip-status-{ing.status}">'
                 f'{STATUS_LABELS[ing.status]}</span></div>'
@@ -913,13 +261,14 @@ def show_fridge_tab():
                     unsafe_allow_html=True)
 
         for ing in items:
-            # The key gives the card a CSS class, so it gets a coloured border
+            # The key gives the card a CSS class, so it gets a colored border
             card_key = f"fridge-{status}-{ing.name.replace(' ', '_')}"
             with st.container(border=True, key=card_key):
                 col_img, col_name, col_status, col_del = st.columns(
                     [0.55, 1.6, 2.6, 0.45], vertical_alignment="center")
                 with col_img:
-                    st.markdown(ingredient_thumb_html(ing.name), unsafe_allow_html=True)
+                    st.markdown(picture_html(ing.name, "ing-thumb", "ing-thumb-letter"),
+                                unsafe_allow_html=True)
                 with col_name:
                     st.markdown(f'<div class="ing-name">{ing.name.capitalize()}</div>',
                                 unsafe_allow_html=True)
@@ -946,15 +295,11 @@ def show_fridge_tab():
 
 def pantry_chip_html(name):
     """A small round chip with the picture (or first letter) and the name."""
-    if cached_has_picture(name):
-        picture = f'<img src="{ingredient_image_url(name)}">'
-    else:
-        picture = f'<span class="letter">{name[0].upper()}</span>'
-    return f'<span class="pantry-chip">{picture}{name.capitalize()}</span>'
+    return f'<span class="pantry-chip">{picture_html(name)}{name.capitalize()}</span>'
 
 
 def overview_html(fridge):
-    """One bar split in three colours and the numbers below it.
+    """One bar split in three colors and the numbers below it.
     Every part of the bar is as wide as its share of the fridge."""
     counts = fridge.status_counts()
     bar = ""
@@ -992,7 +337,7 @@ def show_pantry(ingredient_options):
         options = sorted(set(ingredient_options) | pantry)
         with st.popover("Edit pantry", icon=":material/edit:"):
             chosen = st.multiselect("Add or remove things", options, default=sorted(pantry),
-                                    placeholder="Add sugar, flour, oil…")
+                                    placeholder="Add sugar, flour, oil...")
             if set(chosen) != pantry:
                 save_pantry(set(chosen))
                 st.rerun()
@@ -1001,6 +346,8 @@ def show_pantry(ingredient_options):
 # Tab 2: Cook
 
 def record_meal(recipe, rescued_set, available_set):
+    """Save a cooked meal: passport, history and fridge.
+    Returns True if the country is a new stamp."""
     data = st.session_state.data
     fridge = st.session_state.fridge
 
@@ -1091,6 +438,7 @@ def cooked_message_html(rescued_set, is_new, area):
 
 
 def show_recipe_card(recipe, rescued_set, available_set, missing_set, total_count):
+    """Show one recipe with its picture, ingredients, steps and buttons."""
     area = recipe["area"]
     flag = flag_for(area)
 
@@ -1193,7 +541,7 @@ def result_bar_html(number, text, note):
 
 
 def reset_recipe_index():
-    """Start again with the first recipe (e.g. when another country is chosen)."""
+    """Start again with the first recipe (used when another country is chosen)."""
     st.session_state.recipe_index = 0
 
 
@@ -1221,20 +569,20 @@ def show_cook_tab():
     mode = st.radio("mode", ["Rescue", "Explore"], horizontal=True,
                     label_visibility="collapsed")
 
+    try:
+        all_recipes = cached_all_recipes()
+    except Exception:
+        st.warning("Could not load the recipes. Check your internet connection.")
+        return
+
     if mode == "Rescue":
         if len(fridge) == 0:
             st.info("Add ingredients to your fridge first to get recipe suggestions.")
             return
 
-        try:
-            all_recipes = cached_all_recipes()
-        except Exception:
-            st.warning("Could not reach the recipe service. Check your connection.")
-            return
-
-        # Every recipe that uses at least one thing from the fridge,
-        # the ones that save "use now" / "use soon" items come first
-        # take_turns: the next recipe rescues something else
+        # All recipes that use something from the fridge. The ones that
+        # save "use now" and "use soon" food come first. take_turns mixes
+        # them, so the next recipe uses a different ingredient.
         ranked = take_turns(rescue_suggestions(all_recipes, fridge, get_pantry()))
         if not ranked:
             st.info("No recipe uses your ingredients yet. Try adding more to your fridge.")
@@ -1243,12 +591,6 @@ def show_cook_tab():
         st.markdown(result_bar_html(len(ranked), "recipes use something from your fridge",
                                     "Saves food first"), unsafe_allow_html=True)
     else:
-        try:
-            all_recipes = cached_all_recipes()
-        except Exception:
-            st.warning("Could not reach the recipe service. Check your connection.")
-            return
-
         # Only countries that really have recipes
         countries = countries_with_recipes(all_recipes)
         only_new = st.toggle("Only countries I haven't cooked yet")
@@ -1286,7 +628,6 @@ def show_cook_tab():
                                     f"dishes from {flag_for(chosen_country)} {chosen_country}",
                                     "Best match first"), unsafe_allow_html=True)
 
-        # These recipes already have all details, so we can rank them directly
         ranked = rank_recipes(country_recipes, fridge, get_pantry())
 
     # After adding something to the pantry we stay on the same recipe
@@ -1354,7 +695,7 @@ def show_progress_tab():
     st.markdown(
         f'<div class="highlight-card">'
         f'<div class="highlight-row">'
-        f'<span class="highlight-label">Favourite cuisine</span>'
+        f'<span class="highlight-label">Favorite cuisine</span>'
         f'<span class="highlight-value">{fav_display}</span>'
         f'</div>'
         f'<div class="highlight-row">'

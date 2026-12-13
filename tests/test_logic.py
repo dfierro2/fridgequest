@@ -18,7 +18,7 @@ from fridgequest.logic import (
 
 
 class TestComputeRescue(unittest.TestCase):
-    """Tests for the set-based rescue computation."""
+    """Tests for comparing a recipe with the fridge."""
 
     def test_basic_ingredients_are_never_missing(self):
         """Water, salt and pepper should not end up on the shopping list."""
@@ -46,7 +46,7 @@ class TestComputeRescue(unittest.TestCase):
         self.assertEqual(missing, {"cream", "pasta"})
 
     def test_all_missing(self):
-        """Nothing in the fridge → everything is missing."""
+        """The fridge is empty, so everything is missing."""
         rescued, available, missing = compute_rescue(
             {"butter", "flour"}, set(), set()
         )
@@ -55,7 +55,7 @@ class TestComputeRescue(unittest.TestCase):
         self.assertEqual(missing, {"butter", "flour"})
 
     def test_all_rescued(self):
-        """Every recipe ingredient is urgent → all rescued, nothing missing."""
+        """Every ingredient is urgent, so all are rescued and nothing is missing."""
         rescued, available, missing = compute_rescue(
             {"spinach", "milk"},
             {"spinach", "milk"},
@@ -74,10 +74,10 @@ class TestComputeRescue(unittest.TestCase):
 
 
 class TestRankRecipes(unittest.TestCase):
-    """Tests for recipe ranking by rescue potential."""
+    """Tests for the order of the recipes."""
 
     def test_ranking_order(self):
-        """Recipe B rescues more → should rank above recipe A."""
+        """Recipe B rescues more, so it comes before recipe A."""
         fridge = Fridge()
         fridge.add(Ingredient("spinach", "urgent"))
         fridge.add(Ingredient("garlic", "soon"))
@@ -105,7 +105,7 @@ class TestRankRecipes(unittest.TestCase):
         ]
 
         ranked = rank_recipes(recipes, fridge)
-        # Both rescue 1, but B has 1 missing vs A's 3.
+        # Both rescue 1 ingredient, but B is missing 1 and A is missing 3
         self.assertEqual(ranked[0][0]["name"], "B")
 
     def test_pantry_changes_the_order(self):
@@ -142,7 +142,7 @@ class TestTakeTurns(unittest.TestCase):
 
 
 class TestStampPassport(unittest.TestCase):
-    """Tests for passport stamping."""
+    """Tests for adding stamps to the passport."""
 
     def test_new_stamp(self):
         passport = ["Italian"]
@@ -161,7 +161,7 @@ class TestStampPassport(unittest.TestCase):
 
 
 class TestPickNextDestination(unittest.TestCase):
-    """Tests for choosing the next unvisited cuisine."""
+    """Tests for choosing a new country."""
 
     def test_picks_unvisited(self):
         dest = pick_next_destination(
@@ -179,7 +179,7 @@ class TestPickNextDestination(unittest.TestCase):
 
 
 class TestComputeStatistics(unittest.TestCase):
-    """Tests for the statistics aggregation."""
+    """Tests for the numbers on the progress page."""
 
     def test_basic_stats(self):
         history = [
@@ -197,7 +197,7 @@ class TestComputeStatistics(unittest.TestCase):
         self.assertEqual(stats["countries_visited"], 2)
         self.assertEqual(stats["fridge_size"], 1)
         self.assertEqual(stats["urgent_count"], 1)
-        # "spinach" was rescued twice → most rescued
+        # "spinach" was rescued twice, so it is the top ingredient
         self.assertEqual(stats["top_rescued"], "spinach")
 
     def test_empty_history(self):
@@ -252,7 +252,7 @@ class TestRescueSuggestions(unittest.TestCase):
 
 
 class TestFavoriteCountry(unittest.TestCase):
-    """The favourite is the most cooked country, the latest one wins a tie."""
+    """The favorite is the most cooked country. In a tie the latest one wins."""
 
     def test_most_cooked_wins(self):
         history = [{"area": "Italy"}, {"area": "Mexico"}, {"area": "Italy"}]

@@ -20,8 +20,8 @@ BASIC_INGREDIENTS = {
 def compute_rescue(recipe_ingredients, fridge_names, urgent_or_soon, pantry=None):
     """Compare the ingredients of a recipe with the fridge (using sets).
 
-    The pantry are things you have at home outside the fridge, like sugar
-    or flour. Just like salt and water, they are never missing.
+    The pantry has the things you keep outside the fridge, like sugar
+    or flour. They are never missing, just like salt and water.
 
     Returns three sets:
     - rescued:   in the fridge and "urgent" or "soon" (saved from the bin)

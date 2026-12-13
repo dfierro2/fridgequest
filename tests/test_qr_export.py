@@ -8,7 +8,7 @@ from fridgequest.qr_export import shopping_list_text, create_shopping_qr, shoppi
 
 
 class TestShoppingListText(unittest.TestCase):
-    """Tests for the plain-text shopping list formatter."""
+    """Tests for the text of the shopping list."""
 
     def test_formats_sorted_items(self):
         """Items should be sorted alphabetically, each on its own line."""
@@ -27,7 +27,7 @@ class TestShoppingListText(unittest.TestCase):
 
 
 class TestCreateShoppingQR(unittest.TestCase):
-    """Tests for the QR code image generator."""
+    """Tests for the QR code picture."""
 
     def setUp(self):
         # Use a temporary file so we don't write to the real data/ folder
@@ -49,7 +49,7 @@ class TestShoppingListLink(unittest.TestCase):
     """Tests for the link to the shopping list page."""
 
     def test_link_contains_items(self):
-        """The link should point to the app and carry the sorted items."""
+        """The link opens the app and has the sorted items in it."""
         link = shopping_list_link(["pasta", "cream"], base_url="http://192.168.1.20:8501")
         self.assertEqual(link, "http://192.168.1.20:8501/?list=cream%2Cpasta")
 

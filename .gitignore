@@ -4,3 +4,5 @@ __pycache__/
 *.egg-info/
 data/shopping_list_qr.png
 docs/
+.pytest_cache/
+.DS_Store

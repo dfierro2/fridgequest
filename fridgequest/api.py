@@ -12,6 +12,7 @@ import urllib3.util.connection
 BASE_URL = "https://www.themealdb.com/api/json/v1/1"
 IMAGE_URL = "https://www.themealdb.com/images/ingredients"
 
+
 # The API was very slow for us over IPv6, so we tell requests to use IPv4 only.
 def use_ipv4():
     return socket.AF_INET
@@ -22,9 +23,9 @@ urllib3.util.connection.allowed_gai_family = use_ipv4
 
 def get_json(path, params):
     """Send a GET request to TheMealDB and return the answer as a dictionary."""
-    resp = requests.get(BASE_URL + path, params=params, timeout=10)
-    resp.raise_for_status()
-    return resp.json()
+    response = requests.get(BASE_URL + path, params=params, timeout=10)
+    response.raise_for_status()  # stops with an error if the request failed
+    return response.json()
 
 
 def extract_ingredients(meal):
@@ -119,10 +120,10 @@ def get_all_recipes():
 
 
 def ingredient_image_url(name):
-    """Link to the small picture of an ingredient, e.g. .../rice-small.png
+    """Return the link to the small picture of an ingredient.
 
-    TheMealDB has a picture for every ingredient. quote() turns spaces
-    into %20 so the link also works for "olive oil".
+    A link can't have spaces. quote() turns them into %20, so it also
+    works for "olive oil".
     """
     return f"{IMAGE_URL}/{quote(name)}-small.png"
 
