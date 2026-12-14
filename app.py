@@ -1,10 +1,8 @@
-"""
-FridgeQuest web app. Start with: streamlit run app.py
-
-Streamlit runs this whole file again after every click. That is why we
-keep our data in st.session_state and use @st.cache_data, so the
-recipes are only downloaded once.
-"""
+# FridgeQuest web app. Start with: streamlit run app.py
+#
+# Streamlit runs this whole file again after every click. That is why we
+# keep our data in st.session_state and use @st.cache_data, so the
+# recipes are only downloaded once.
 
 import os
 import random
@@ -41,20 +39,19 @@ STYLE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "style.css
 # Shopping list page (opened from the QR code on the phone)
 
 def show_shopping_page(items):
-    """Shows only the shopping list with a copy button (st.code has one built in)."""
+    # Shows only the shopping list with a copy button (st.code has one built in).
     st.title("🛒 Shopping list")
     st.caption("Tap the copy icon in the box and paste the list into your notes.")
     st.code(shopping_list_text(items), language=None)
 
 
 def app_url_for_phone():
-    """Finds the address the phone should open.
-
-    st.context.url is the address in the browser right now.
-    Online (on Streamlit Cloud) we can use it directly.
-    On "localhost" the phone can't reach it, so we use the
-    computer's address in the Wi-Fi instead.
-    """
+    # Finds the address the phone should open.
+    #
+    # st.context.url is the address in the browser right now.
+    # Online (on Streamlit Cloud) we can use it directly.
+    # On "localhost" the phone can't reach it, so we use the
+    # computer's address in the Wi-Fi instead.
     if st.context.url is None:
         return get_app_url()
     url = st.context.url.split("?")[0].rstrip("/")
@@ -122,28 +119,27 @@ FALLBACK_INGREDIENTS = [
 
 
 def flag_for(area):
-    """Gets the flag of a country, or a globe if we don't have it."""
+    # Gets the flag of a country, or a globe if we don't have it.
     return COUNTRY_FLAGS.get(area, "🌍")
 
 
 def running_online():
-    """Checks where the app runs: True on Streamlit Cloud, False on my own computer."""
+    # Checks where the app runs: True on Streamlit Cloud, False on my own computer.
     url = st.context.url or ""
     return "localhost" not in url and "127.0.0.1" not in url
 
 
 def save_all():
-    """Saves the data in the JSON file, but only on my own computer.
-
-    Online every visitor keeps their data only in st.session_state,
-    so people don't overwrite each other's fridge.
-    """
+    # Saves the data in the JSON file, but only on my own computer.
+    #
+    # Online every visitor keeps their data only in st.session_state,
+    # so people don't overwrite each other's fridge.
     if not running_online():
         save_data(st.session_state.data)
 
 
 def save_fridge(fridge):
-    """Puts the fridge into the data and saves it."""
+    # Puts the fridge into the data and saves it.
     data = st.session_state.data
     data["fridge"] = fridge.to_list()
     save_all()
@@ -153,38 +149,37 @@ def save_fridge(fridge):
 
 @st.cache_data(show_spinner="Loading ingredients...")
 def cached_ingredient_names():
-    """Gets the ingredient names and remembers them."""
+    # Gets the ingredient names and remembers them.
     return list_ingredients()
 
 
 @st.cache_data(show_spinner="Loading all recipes (only the first time)...")
 def cached_all_recipes():
-    """Gets all recipes and remembers them."""
+    # Gets all recipes and remembers them.
     return get_all_recipes()
 
 
 @st.cache_data(show_spinner=False)
 def cached_has_picture(name):
-    """Checks if an ingredient has a picture and remembers the answer."""
+    # Checks if an ingredient has a picture and remembers the answer.
     return ingredient_has_picture(name)
 
 
 def picture_html(name, picture_class="", letter_class="letter"):
-    """Shows the picture of an ingredient, or its first letter if there is none.
-    The two classes are the names of the styles in style.css.
-    """
+    # Shows the picture of an ingredient, or its first letter if there is none.
+    # The two classes are the names of the styles in style.css.
     if cached_has_picture(name):
         return f'<img class="{picture_class}" src="{ingredient_image_url(name)}">'
     return f'<span class="{letter_class}">{name[0].upper()}</span>'
 
 
 def get_pantry():
-    """Gets the things you have at home outside the fridge (sugar, flour, oil...)."""
+    # Gets the things you have at home outside the fridge (sugar, flour, oil...).
     return set(st.session_state.data.get("pantry", []))
 
 
 def save_pantry(pantry):
-    """Puts the pantry into the data and saves it."""
+    # Puts the pantry into the data and saves it.
     data = st.session_state.data
     data["pantry"] = sorted(pantry)
     save_all()
@@ -193,7 +188,7 @@ def save_pantry(pantry):
 # Tab 1: Fridge
 
 def show_fridge_tab():
-    """Shows the Fridge tab: add food, see what to cook first and change the status."""
+    # Shows the Fridge tab: add food, see what to cook first and change the status.
     fridge = st.session_state.fridge
 
     st.markdown('<div class="section-title">My fridge</div>', unsafe_allow_html=True)
@@ -302,14 +297,13 @@ def show_fridge_tab():
 
 
 def pantry_chip_html(name):
-    """Builds a small round chip with the picture (or first letter) and the name."""
+    # Builds a small round chip with the picture (or first letter) and the name.
     return f'<span class="pantry-chip">{picture_html(name)}{name.capitalize()}</span>'
 
 
 def overview_html(fridge):
-    """Builds the bar in three colors and the numbers below it.
-    Every part of the bar is as wide as its share of the fridge.
-    """
+    # Builds the bar in three colors and the numbers below it.
+    # Every part of the bar is as wide as its share of the fridge.
     counts = fridge.status_counts()
     bar = ""
     legend = ""
@@ -324,9 +318,8 @@ def overview_html(fridge):
 
 
 def show_pantry(ingredient_options):
-    """Shows the pantry box, where you can add or remove things like sugar.
-    They never go on the shopping list.
-    """
+    # Shows the pantry box, where you can add or remove things like sugar.
+    # They never go on the shopping list.
     pantry = get_pantry()
 
     with st.container(key="pantry-box"):
@@ -356,10 +349,9 @@ def show_pantry(ingredient_options):
 # Tab 2: Cook
 
 def record_meal(recipe, rescued_set, available_set):
-    """Saves a cooked meal: adds the stamp, updates the history and removes
-    the rescued food from the fridge.
-    Returns True if the country is a new stamp.
-    """
+    # Saves a cooked meal: adds the stamp, updates the history and removes
+    # the rescued food from the fridge.
+    # Returns True if the country is a new stamp.
     data = st.session_state.data
     fridge = st.session_state.fridge
 
@@ -386,7 +378,7 @@ def record_meal(recipe, rescued_set, available_set):
 
 
 def show_ingredients_and_steps(recipe):
-    """Shows the ingredient list with amounts and the numbered steps."""
+    # Shows the ingredient list with amounts and the numbered steps.
     # Things from the fridge or the pantry are marked as "have"
     have = st.session_state.fridge.get_names() | get_pantry()
     measures = recipe.get("measures", {})
@@ -420,7 +412,7 @@ def show_ingredients_and_steps(recipe):
 
 
 def show_shopping_qr(recipe, missing_set):
-    """Shows the QR code on the left and the list with amounts on the right."""
+    # Shows the QR code on the left and the list with amounts on the right.
     measures = recipe.get("measures", {})
     col_qr, col_list = st.columns([1, 1.3])
     with col_qr:
@@ -438,7 +430,7 @@ def show_shopping_qr(recipe, missing_set):
 
 
 def cooked_message_html(rescued_set, is_new, area):
-    """Builds the little summary box that appears after cooking."""
+    # Builds the little summary box that appears after cooking.
     rows = ""
     if rescued_set:
         used = ", ".join([name.capitalize() for name in sorted(rescued_set)])
@@ -450,7 +442,7 @@ def cooked_message_html(rescued_set, is_new, area):
 
 
 def show_recipe_card(recipe, rescued_set, available_set, missing_set, total_count):
-    """Shows one recipe with its picture, ingredients, steps and buttons."""
+    # Shows one recipe with its picture, ingredients, steps and buttons.
     area = recipe["area"]
     flag = flag_for(area)
 
@@ -532,9 +524,8 @@ def show_recipe_card(recipe, rescued_set, available_set, missing_set, total_coun
 
 
 def show_have_at_home(recipe, missing_set):
-    """Lets the user tick missing things they already have at home.
-    They go to the pantry, so they are not missing any more.
-    """
+    # Lets the user tick missing things they already have at home.
+    # They go to the pantry, so they are not missing any more.
     with st.popover("I have some of these", icon=":material/kitchen:", width="stretch"):
         chosen = st.pills("Tap what you have at home", sorted(missing_set),
                           selection_mode="multi", key=f"have_{recipe['id']}")
@@ -548,18 +539,18 @@ def show_have_at_home(recipe, missing_set):
 
 
 def result_bar_html(number, text, note):
-    """Builds the bar above the recipe: big number, short text and a small note."""
+    # Builds the bar above the recipe: big number, short text and a small note.
     return (f'<div class="result-bar"><span><b>{number}</b>{text}</span>'
             f'<span class="result-note">{note}</span></div>')
 
 
 def reset_recipe_index():
-    """Starts again with the first recipe (used when another country is chosen)."""
+    # Starts again with the first recipe (used when another country is chosen).
     st.session_state.recipe_index = 0
 
 
 def surprise_me(countries, labels, passport):
-    """Chooses a random country you haven't cooked yet (or any, if all are done)."""
+    # Chooses a random country you haven't cooked yet (or any, if all are done).
     country = pick_next_destination(countries, passport)
     if country is None:
         country = random.choice(countries)
@@ -568,7 +559,7 @@ def surprise_me(countries, labels, passport):
 
 
 def show_cook_tab():
-    """Shows the Cook tab: finds the recipes for Rescue or Explore and shows one."""
+    # Shows the Cook tab: finds the recipes for Rescue or Explore and shows one.
     fridge = st.session_state.fridge
     passport = st.session_state.data.get("passport", [])
 
@@ -660,7 +651,7 @@ def show_cook_tab():
 # Tab 3: Progress
 
 def show_progress_tab():
-    """Shows the Progress tab: numbers, passport and recently cooked meals."""
+    # Shows the Progress tab: numbers, passport and recently cooked meals.
     data = st.session_state.data
     fridge = st.session_state.fridge
     history = data.get("history", [])
