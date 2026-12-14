@@ -1,6 +1,8 @@
-# The logic of FridgeQuest: which recipes rescue food, the passport and
-# the statistics. No input(), no internet and no files here, so every
-# function is easy to test.
+"""
+The logic of FridgeQuest: which recipes rescue food, the passport and
+the statistics. No input(), no internet and no files here, so every
+function is easy to test.
+"""
 
 import random
 
@@ -16,15 +18,16 @@ BASIC_INGREDIENTS = {
 # Rescue
 
 def compute_rescue(recipe_ingredients, fridge_names, urgent_or_soon, pantry=None):
-    # Compares the ingredients of a recipe with the fridge (using sets).
-    #
-    # The pantry has the things you keep outside the fridge, like sugar
-    # or flour. They are never missing, just like salt and water.
-    #
-    # Returns three sets:
-    # - rescued:   in the fridge and "urgent" or "soon" (saved from the bin)
-    # - available: in the fridge and still fresh
-    # - missing:   not in the fridge and not in the pantry (shopping list)
+    """Compares the ingredients of a recipe with the fridge (using sets).
+
+    The pantry has the things you keep outside the fridge, like sugar
+    or flour. They are never missing, just like salt and water.
+
+    Returns three sets:
+    - rescued:   in the fridge and "urgent" or "soon" (saved from the bin)
+    - available: in the fridge and still fresh
+    - missing:   not in the fridge and not in the pantry (shopping list)
+    """
     if pantry is None:
         pantry = set()
     rescued = recipe_ingredients & urgent_or_soon
@@ -34,16 +37,18 @@ def compute_rescue(recipe_ingredients, fridge_names, urgent_or_soon, pantry=None
 
 
 def sort_key(result):
-    # Decides the order: many rescued first, then few missing.
-    # The minus puts the biggest number first.
+    """Decides the order: many rescued first, then few missing.
+    The minus puts the biggest number first.
+    """
     recipe, rescued, available, missing = result
     return (-len(rescued), len(missing))
 
 
 def rank_recipes(recipes, fridge, pantry=None):
-    # Sorts the recipes: most rescued ingredients first, then fewest missing.
-    #
-    # Returns a list of (recipe, rescued, available, missing).
+    """Sorts the recipes: most rescued ingredients first, then fewest missing.
+
+    Returns a list of (recipe, rescued, available, missing).
+    """
     fridge_names = fridge.get_names()
     urgent_or_soon = {i.name for i in fridge.get_by_status("urgent", "soon")}
 
@@ -68,12 +73,13 @@ def rescue_suggestions(recipes, fridge, pantry=None):
 
 
 def take_turns(suggestions):
-    # Mixes the suggestions, so the next recipe rescues something else.
-    #
-    # Without this, "Show another" often shows five recipes in a row for
-    # the same ingredient. We put the recipes in groups (one group per
-    # rescued ingredient) and then take one recipe from each group in turn.
-    # Recipes that rescue nothing stay at the end.
+    """Mixes the suggestions, so the next recipe rescues something else.
+
+    Without this, "Show another" often shows five recipes in a row for
+    the same ingredient. We put the recipes in groups (one group per
+    rescued ingredient) and then take one recipe from each group in turn.
+    Recipes that rescue nothing stay at the end.
+    """
     groups = {}
     rest = []
     for result in suggestions:
@@ -108,8 +114,9 @@ def recipes_from_country(recipes, country):
 
 
 def stamp_passport(passport, area):
-    # Adds a country to the passport.
-    # Returns True if it is a new stamp.
+    """Adds a country to the passport.
+    Returns True if it is a new stamp.
+    """
     if area in passport:
         return False
     passport.append(area)
@@ -117,8 +124,9 @@ def stamp_passport(passport, area):
 
 
 def pick_next_destination(countries, passport):
-    # Picks a random country that is not in the passport yet.
-    # Returns None if there is no new country left.
+    """Picks a random country that is not in the passport yet.
+    Returns None if there is no new country left.
+    """
     not_visited = [c for c in countries if c not in passport]
     if not not_visited:
         return None
@@ -136,9 +144,10 @@ def count_items(items):
 
 
 def favorite_country(history):
-    # Finds the country you cooked from most often.
-    #
-    # If two countries are tied, the one you cooked most recently wins.
+    """Finds the country you cooked from most often.
+
+    If two countries are tied, the one you cooked most recently wins.
+    """
     countries = [entry["area"] for entry in history if entry.get("area")]
     if not countries:
         return None

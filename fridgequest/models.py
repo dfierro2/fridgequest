@@ -1,14 +1,17 @@
-# The two classes of FridgeQuest:
-# - Ingredient: one food item with a name and a status
-# - Fridge: a list of ingredients
+"""
+The two classes of FridgeQuest:
+- Ingredient: one food item with a name and a status
+- Fridge: a list of ingredients
+"""
 
 # How fresh an ingredient is
 VALID_STATUSES = ["fresh", "soon", "urgent"]
 
 
 class Ingredient:
-    # This class is for one food item, like milk or rice.
-    # It has a name and a status.
+    """This class is for one food item, like milk or rice.
+    It has a name and a status.
+    """
 
     def __init__(self, name, status="fresh"):
         # Creates the ingredient and checks that the status is valid.
@@ -48,8 +51,9 @@ class Fridge:
         return f"Fridge with {len(self.ingredients)} item(s)"
 
     def find(self, name):
-        # Looks for an ingredient by its name.
-        # Returns None if it is not in the fridge.
+        """Looks for an ingredient by its name.
+        Returns None if it is not in the fridge.
+        """
         name = name.lower().strip()
         for ingredient in self.ingredients:
             if ingredient.name == name:
@@ -57,16 +61,18 @@ class Fridge:
         return None
 
     def add(self, ingredient):
-        # Puts an ingredient in the fridge, but not twice.
-        # Returns False if it is already there.
+        """Puts an ingredient in the fridge, but not twice.
+        Returns False if it is already there.
+        """
         if self.find(ingredient.name) is not None:
             return False
         self.ingredients.append(ingredient)
         return True
 
     def remove(self, name):
-        # Takes an ingredient out of the fridge.
-        # Returns False if it was not found.
+        """Takes an ingredient out of the fridge.
+        Returns False if it was not found.
+        """
         ingredient = self.find(name)
         if ingredient is None:
             return False
@@ -74,8 +80,9 @@ class Fridge:
         return True
 
     def change_status(self, name, new_status):
-        # Changes the status, for example from "fresh" to "soon".
-        # Returns False if the ingredient was not found.
+        """Changes the status, for example from "fresh" to "soon".
+        Returns False if the ingredient was not found.
+        """
         if new_status not in VALID_STATUSES:
             raise ValueError(f"Status must be one of {VALID_STATUSES}, not '{new_status}'")
         ingredient = self.find(name)

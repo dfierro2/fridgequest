@@ -1,5 +1,7 @@
-# FridgeQuest in the terminal.
-# Start with: python main.py
+"""
+FridgeQuest in the terminal.
+Start with: python main.py
+"""
 
 import random
 

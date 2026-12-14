@@ -1,8 +1,10 @@
-# FridgeQuest web app. Start with: streamlit run app.py
-#
-# Streamlit runs this whole file again after every click. That is why we
-# keep our data in st.session_state and use @st.cache_data, so the
-# recipes are only downloaded once.
+"""
+FridgeQuest web app. Start with: streamlit run app.py
+
+Streamlit runs this whole file again after every click. That is why we
+keep our data in st.session_state and use @st.cache_data, so the
+recipes are only downloaded once.
+"""
 
 import os
 import random
@@ -46,12 +48,13 @@ def show_shopping_page(items):
 
 
 def app_url_for_phone():
-    # Finds the address the phone should open.
-    #
-    # st.context.url is the address in the browser right now.
-    # Online (on Streamlit Cloud) we can use it directly.
-    # On "localhost" the phone can't reach it, so we use the
-    # computer's address in the Wi-Fi instead.
+    """Finds the address the phone should open.
+
+    st.context.url is the address in the browser right now.
+    Online (on Streamlit Cloud) we can use it directly.
+    On "localhost" the phone can't reach it, so we use the
+    computer's address in the Wi-Fi instead.
+    """
     if st.context.url is None:
         return get_app_url()
     url = st.context.url.split("?")[0].rstrip("/")
@@ -130,10 +133,11 @@ def running_online():
 
 
 def save_all():
-    # Saves the data in the JSON file, but only on my own computer.
-    #
-    # Online every visitor keeps their data only in st.session_state,
-    # so people don't overwrite each other's fridge.
+    """Saves the data in the JSON file, but only on my own computer.
+
+    Online every visitor keeps their data only in st.session_state,
+    so people don't overwrite each other's fridge.
+    """
     if not running_online():
         save_data(st.session_state.data)
 
@@ -166,8 +170,9 @@ def cached_has_picture(name):
 
 
 def picture_html(name, picture_class="", letter_class="letter"):
-    # Shows the picture of an ingredient, or its first letter if there is none.
-    # The two classes are the names of the styles in style.css.
+    """Shows the picture of an ingredient, or its first letter if there is none.
+    The two classes are the names of the styles in style.css.
+    """
     if cached_has_picture(name):
         return f'<img class="{picture_class}" src="{ingredient_image_url(name)}">'
     return f'<span class="{letter_class}">{name[0].upper()}</span>'
@@ -302,8 +307,9 @@ def pantry_chip_html(name):
 
 
 def overview_html(fridge):
-    # Builds the bar in three colors and the numbers below it.
-    # Every part of the bar is as wide as its share of the fridge.
+    """Builds the bar in three colors and the numbers below it.
+    Every part of the bar is as wide as its share of the fridge.
+    """
     counts = fridge.status_counts()
     bar = ""
     legend = ""
@@ -318,8 +324,9 @@ def overview_html(fridge):
 
 
 def show_pantry(ingredient_options):
-    # Shows the pantry box, where you can add or remove things like sugar.
-    # They never go on the shopping list.
+    """Shows the pantry box, where you can add or remove things like sugar.
+    They never go on the shopping list.
+    """
     pantry = get_pantry()
 
     with st.container(key="pantry-box"):
@@ -349,9 +356,10 @@ def show_pantry(ingredient_options):
 # Tab 2: Cook
 
 def record_meal(recipe, rescued_set, available_set):
-    # Saves a cooked meal: adds the stamp, updates the history and removes
-    # the rescued food from the fridge.
-    # Returns True if the country is a new stamp.
+    """Saves a cooked meal: adds the stamp, updates the history and removes
+    the rescued food from the fridge.
+    Returns True if the country is a new stamp.
+    """
     data = st.session_state.data
     fridge = st.session_state.fridge
 
@@ -524,8 +532,9 @@ def show_recipe_card(recipe, rescued_set, available_set, missing_set, total_coun
 
 
 def show_have_at_home(recipe, missing_set):
-    # Lets the user tick missing things they already have at home.
-    # They go to the pantry, so they are not missing any more.
+    """Lets the user tick missing things they already have at home.
+    They go to the pantry, so they are not missing any more.
+    """
     with st.popover("I have some of these", icon=":material/kitchen:", width="stretch"):
         chosen = st.pills("Tap what you have at home", sorted(missing_set),
                           selection_mode="multi", key=f"have_{recipe['id']}")
