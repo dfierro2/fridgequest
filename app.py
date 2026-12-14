@@ -1,6 +1,5 @@
 """
 FridgeQuest web app. Start with: streamlit run app.py
-
 Streamlit runs this whole file again after every click. That is why we
 keep our data in st.session_state and use @st.cache_data, so the
 recipes are only downloaded once.
@@ -49,7 +48,6 @@ def show_shopping_page(items):
 
 def app_url_for_phone():
     """Finds the address the phone should open.
-
     st.context.url is the address in the browser right now.
     Online (on Streamlit Cloud) we can use it directly.
     On "localhost" the phone can't reach it, so we use the
@@ -71,7 +69,6 @@ if "list" in st.query_params:
     st.stop()
 
 # Load the colors and the layout from style.css
-
 with open(STYLE_FILE, encoding="utf-8") as file:
     st.markdown(f"<style>{file.read()}</style>", unsafe_allow_html=True)
 
@@ -134,7 +131,6 @@ def running_online():
 
 def save_all():
     """Saves the data in the JSON file, but only on my own computer.
-
     Online every visitor keeps their data only in st.session_state,
     so people don't overwrite each other's fridge.
     """

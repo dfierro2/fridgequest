@@ -19,10 +19,8 @@ BASIC_INGREDIENTS = {
 
 def compute_rescue(recipe_ingredients, fridge_names, urgent_or_soon, pantry=None):
     """Compares the ingredients of a recipe with the fridge (using sets).
-
     The pantry has the things you keep outside the fridge, like sugar
     or flour. They are never missing, just like salt and water.
-
     Returns three sets:
     - rescued:   in the fridge and "urgent" or "soon" (saved from the bin)
     - available: in the fridge and still fresh
@@ -46,7 +44,6 @@ def sort_key(result):
 
 def rank_recipes(recipes, fridge, pantry=None):
     """Sorts the recipes: most rescued ingredients first, then fewest missing.
-
     Returns a list of (recipe, rescued, available, missing).
     """
     fridge_names = fridge.get_names()
@@ -74,7 +71,6 @@ def rescue_suggestions(recipes, fridge, pantry=None):
 
 def take_turns(suggestions):
     """Mixes the suggestions, so the next recipe rescues something else.
-
     Without this, "Show another" often shows five recipes in a row for
     the same ingredient. We put the recipes in groups (one group per
     rescued ingredient) and then take one recipe from each group in turn.
@@ -145,7 +141,6 @@ def count_items(items):
 
 def favorite_country(history):
     """Finds the country you cooked from most often.
-
     If two countries are tied, the one you cooked most recently wins.
     """
     countries = [entry["area"] for entry in history if entry.get("area")]

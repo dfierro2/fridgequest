@@ -1,6 +1,5 @@
 """
 Shopping list and QR code.
-
 The QR code contains a link to the app with the missing ingredients,
 e.g. http://192.168.1.20:8501/?list=butter,milk
 Scanning it with a phone opens the shopping list page of the app.
@@ -29,7 +28,6 @@ def shopping_list_text(missing):
 
 def get_app_url():
     """Finds the address of this computer in the Wi-Fi, e.g. http://192.168.1.20:8501
-
     The phone can't open "localhost", it needs the real address. We open a
     connection towards the internet (nothing is sent) and read which
     address the computer uses for it.

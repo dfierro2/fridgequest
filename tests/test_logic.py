@@ -224,7 +224,6 @@ class TestComputeStatistics(unittest.TestCase):
         self.assertEqual(len(original), 1)  # original unaffected
 
 
-
 class TestCountries(unittest.TestCase):
     # Tests for listing countries and filtering recipes by country.
 
@@ -243,7 +242,6 @@ class TestCountries(unittest.TestCase):
         # Checks that we only get the recipes from Italy.
         names = [r["name"] for r in recipes_from_country(self.RECIPES, "Italy")]
         self.assertEqual(names, ["Pizza", "Pasta"])
-
 
 
 class TestRescueSuggestions(unittest.TestCase):
