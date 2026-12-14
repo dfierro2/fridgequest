@@ -23,46 +23,51 @@ EXAMPLE_MEAL = {
 
 
 class TestApiHelpers(unittest.TestCase):
+    """Tests for the functions that clean the recipes."""
 
     def test_extract_ingredients_skips_empty_fields(self):
-        # Empty and None fields are ignored, names are cleaned
+        """Checks that empty fields are skipped and names are cleaned."""
         self.assertEqual(extract_ingredients(EXAMPLE_MEAL), ["spinach", "cream"])
 
     def test_simplify_meal_uses_simple_keys(self):
+        """Checks that the recipe gets short names like "name" and "area"."""
         meal = simplify_meal(EXAMPLE_MEAL)
         self.assertEqual(meal["name"], "Test Pasta")
         self.assertEqual(meal["area"], "Italian")
 
     def test_simplify_meal_prefers_country(self):
-        # Newer API data: strArea is None, the country is in strCountry
+        """Checks that the country comes from strCountry if strArea is empty."""
         meal = dict(EXAMPLE_MEAL)
         meal["strArea"] = None
         meal["strCountry"] = "Colombia"
         self.assertEqual(simplify_meal(meal)["area"], "Colombia")
 
     def test_simplify_meal_unknown_area(self):
-        # Both fields are empty, so we get "Unknown"
+        """Checks that we get "Unknown" if there is no country."""
         meal = dict(EXAMPLE_MEAL)
         meal["strArea"] = None
         self.assertEqual(simplify_meal(meal)["area"], "Unknown")
 
     def test_extract_measures(self):
-        # Each ingredient gets its amount, cleaned of spaces
+        """Checks that each ingredient gets its amount, without extra spaces."""
         self.assertEqual(extract_measures(EXAMPLE_MEAL), {"spinach": "200g", "cream": "1 cup"})
 
     def test_split_steps_by_line(self):
+        """Checks that every line becomes one step."""
         text = "Boil water.\r\n\r\nAdd pasta.\r\nServe."
         self.assertEqual(split_steps(text), ["Boil water.", "Add pasta.", "Serve."])
 
     def test_split_steps_removes_step_numbers(self):
-        # Lines like "1" or "STEP 2" are dropped, "3. " at the start is removed
+        """Checks that lines like "STEP 2" and numbers like "3." are removed."""
         text = "1\r\nBoil water.\r\nSTEP 2\r\nAdd pasta.\r\n3. Serve."
         self.assertEqual(split_steps(text), ["Boil water.", "Add pasta.", "Serve."])
 
     def test_split_steps_empty(self):
+        """Checks that no text gives an empty list."""
         self.assertEqual(split_steps(None), [])
 
     def test_ingredient_image_url(self):
+        """Checks that the space in "olive oil" becomes %20."""
         url = ingredient_image_url("olive oil")
         self.assertEqual(url, "https://www.themealdb.com/images/ingredients/olive%20oil-small.png")
 

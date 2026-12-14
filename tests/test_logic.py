@@ -127,6 +127,7 @@ class TestTakeTurns(unittest.TestCase):
     """The next recipe should rescue a different ingredient."""
 
     def test_ingredients_take_turns(self):
+        """Checks that milk and rice take turns and the rest comes last."""
         suggestions = [
             ({"name": "A1"}, {"milk"}, set(), set()),
             ({"name": "A2"}, {"milk"}, set(), set()),
@@ -137,6 +138,7 @@ class TestTakeTurns(unittest.TestCase):
         self.assertEqual(names, ["A1", "B1", "A2", "C1"])
 
     def test_nothing_is_lost(self):
+        """Checks that all five recipes are still there after mixing."""
         suggestions = [({"name": str(i)}, {"milk"}, set(), set()) for i in range(5)]
         self.assertEqual(len(take_turns(suggestions)), 5)
 
@@ -145,16 +147,19 @@ class TestStampPassport(unittest.TestCase):
     """Tests for adding stamps to the passport."""
 
     def test_new_stamp(self):
+        """Checks that a new country is added."""
         passport = ["Italian"]
         self.assertTrue(stamp_passport(passport, "Mexican"))
         self.assertIn("Mexican", passport)
 
     def test_duplicate_stamp(self):
+        """Checks that the same country is not added twice."""
         passport = ["Italian"]
         self.assertFalse(stamp_passport(passport, "Italian"))
         self.assertEqual(len(passport), 1)
 
     def test_empty_passport(self):
+        """Checks that the first stamp works."""
         passport = []
         self.assertTrue(stamp_passport(passport, "Japanese"))
         self.assertEqual(passport, ["Japanese"])
@@ -164,16 +169,19 @@ class TestPickNextDestination(unittest.TestCase):
     """Tests for choosing a new country."""
 
     def test_picks_unvisited(self):
+        """Checks that we only get a country we have not visited."""
         dest = pick_next_destination(
             ["Italian", "Mexican", "Japanese"], ["Italian"]
         )
         self.assertIn(dest, ["Mexican", "Japanese"])
 
     def test_all_visited_returns_none(self):
+        """Checks that we get None if we visited every country."""
         dest = pick_next_destination(["Italian"], ["Italian"])
         self.assertIsNone(dest)
 
     def test_empty_areas(self):
+        """Checks that we get None if there are no countries."""
         dest = pick_next_destination([], [])
         self.assertIsNone(dest)
 
@@ -182,6 +190,7 @@ class TestComputeStatistics(unittest.TestCase):
     """Tests for the numbers on the progress page."""
 
     def test_basic_stats(self):
+        """Checks all numbers after cooking two meals."""
         history = [
             {"recipe": "Pasta", "area": "Italian", "rescued": ["spinach", "cream"]},
             {"recipe": "Tacos", "area": "Mexican", "rescued": ["spinach"]},
@@ -201,6 +210,7 @@ class TestComputeStatistics(unittest.TestCase):
         self.assertEqual(stats["top_rescued"], "spinach")
 
     def test_empty_history(self):
+        """Checks that the numbers are 0 if nothing was cooked."""
         stats = compute_statistics([], [], Fridge())
         self.assertEqual(stats["recipes_cooked"], 0)
         self.assertEqual(stats["ingredients_rescued"], 0)
@@ -226,9 +236,11 @@ class TestCountries(unittest.TestCase):
     ]
 
     def test_countries_are_unique_and_sorted(self):
+        """Checks that every country appears once, sorted and without "Unknown"."""
         self.assertEqual(countries_with_recipes(self.RECIPES), ["Italy", "Mexico"])
 
     def test_recipes_from_country(self):
+        """Checks that we only get the recipes from Italy."""
         names = [r["name"] for r in recipes_from_country(self.RECIPES, "Italy")]
         self.assertEqual(names, ["Pizza", "Pasta"])
 
@@ -238,6 +250,7 @@ class TestRescueSuggestions(unittest.TestCase):
     """Rescue mode shows every recipe that uses something from the fridge."""
 
     def test_keeps_only_recipes_that_use_the_fridge(self):
+        """Checks that recipes without food from the fridge are left out."""
         fridge = Fridge()
         fridge.add(Ingredient("rice", "soon"))
         fridge.add(Ingredient("milk", "fresh"))
@@ -255,14 +268,17 @@ class TestFavoriteCountry(unittest.TestCase):
     """The favorite is the most cooked country. In a tie the latest one wins."""
 
     def test_most_cooked_wins(self):
+        """Checks that the country with the most meals wins."""
         history = [{"area": "Italy"}, {"area": "Mexico"}, {"area": "Italy"}]
         self.assertEqual(favorite_country(history), "Italy")
 
     def test_tie_takes_most_recent(self):
+        """Checks that the latest country wins in a tie."""
         history = [{"area": "Colombia"}, {"area": "Venezuela"}, {"area": "France"}]
         self.assertEqual(favorite_country(history), "France")
 
     def test_empty_history(self):
+        """Checks that we get None if nothing was cooked."""
         self.assertIsNone(favorite_country([]))
 
 

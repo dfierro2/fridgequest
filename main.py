@@ -34,12 +34,13 @@ STATUS_ICONS = {"fresh": "🟢", "soon": "🟡", "urgent": "🔴"}
 
 
 def save(fridge, pantry, passport, history):
+    """Saves the fridge, pantry, passport and history in the JSON file."""
     save_data({"fridge": fridge.to_list(), "pantry": pantry,
                "passport": passport, "history": history})
 
 
 def show_fridge(fridge):
-    """Print all ingredients, the most urgent first."""
+    """Prints all ingredients, the most urgent first."""
     if len(fridge) == 0:
         print("\n  Your fridge is empty! Add some ingredients first.\n")
         return
@@ -52,6 +53,7 @@ def show_fridge(fridge):
 
 
 def show_recipe(recipe, rescued, available, missing):
+    """Prints one recipe: what it rescues, what we have and what is missing."""
     print(f"\n  {recipe['name']} ({recipe['area']})")
     if rescued:
         print(f"    Rescued:     {', '.join(sorted(rescued))}")
@@ -62,6 +64,7 @@ def show_recipe(recipe, rescued, available, missing):
 
 
 def add_ingredient(fridge):
+    """Asks for a name and a status and puts the ingredient in the fridge."""
     name = input("  Ingredient name: ").strip()
     if name == "":
         print("  Name cannot be empty.")
@@ -79,6 +82,7 @@ def add_ingredient(fridge):
 
 
 def change_or_remove(fridge):
+    """Asks for an ingredient and changes its status or removes it."""
     if len(fridge) == 0:
         print("\n  Your fridge is empty!\n")
         return
@@ -105,7 +109,7 @@ def change_or_remove(fridge):
 
 
 def did_you_cook(recipe, rescued, available, missing, passport, history, fridge):
-    """Ask if the recipe was cooked and update passport, history and fridge."""
+    """Asks if you cooked the recipe and updates passport, history and fridge."""
     answer = input("  Did you cook it? (y/n): ").strip().lower()
     if answer != "y":
         print("  Maybe next time!")
@@ -137,7 +141,7 @@ def did_you_cook(recipe, rescued, available, missing, passport, history, fridge)
 
 
 def rescue_recipe(fridge, pantry, passport, history):
-    """Show the 3 recipes that use the most food from the fridge."""
+    """Shows the first 3 rescue recipes and lets you pick one."""
     if len(fridge) == 0:
         print("\n  Your fridge is empty. Add ingredients first!\n")
         return
@@ -166,7 +170,7 @@ def rescue_recipe(fridge, pantry, passport, history):
 
 
 def passport_menu(passport, fridge, history):
-    """Show the passport and suggest a recipe from a new country."""
+    """Shows the passport and suggests a recipe from a new country."""
     print(f"\n  Your passport ({len(passport)} stamps):")
     for country in passport:
         print(f"    {country}")
@@ -197,6 +201,7 @@ def passport_menu(passport, fridge, history):
 
 
 def show_statistics(history, passport, fridge):
+    """Prints the numbers: recipes cooked, food rescued, countries and more."""
     stats = compute_statistics(history, passport, fridge)
     print("\n  Statistics")
     print(f"    Recipes cooked:      {stats['recipes_cooked']}")
@@ -210,6 +215,7 @@ def show_statistics(history, passport, fridge):
 
 
 def main():
+    """Starts the program: loads the data and shows the menu until you exit."""
     print("\n  FRIDGEQUEST: rescue food, explore countries")
 
     data = load_data()

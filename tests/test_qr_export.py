@@ -30,11 +30,11 @@ class TestCreateShoppingQR(unittest.TestCase):
     """Tests for the QR code picture."""
 
     def setUp(self):
-        # Use a temporary file so we don't write to the real data/ folder
+        """Runs before every test: uses a temporary file, not the real data folder."""
         self.temp_path = os.path.join(tempfile.gettempdir(), "test_qr.png")
 
     def tearDown(self):
-        # Clean up the file after the test
+        """Runs after every test: deletes the temporary file."""
         if os.path.exists(self.temp_path):
             os.remove(self.temp_path)
 
